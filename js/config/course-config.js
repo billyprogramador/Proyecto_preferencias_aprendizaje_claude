@@ -28,6 +28,8 @@
    * @param {string} topic.icon   id del símbolo SVG definido en index.html
    * @param {string} [topic.videoUrl]
    * @param {string} [topic.podcastUrl]  el pódcast se publica como video de Vimeo
+   * @param {{video?: number, document?: number, podcast?: number, multimedia?: number}} [topic.resourceIds]
+   *        id de cada recurso en la API de seguimiento (se envía como `id_recurso`)
    */
   function defineTopic({
     number,
@@ -37,8 +39,10 @@
     icon,
     videoUrl = '',
     podcastUrl = '',
+    resourceIds = {},
   }) {
     const folder = `contenido/tema-${number}`;
+    const idOf = (key) => resourceIds[key] ?? null;
     return Object.freeze({
       id: `tema-${number}`,
       number,
@@ -47,10 +51,10 @@
       durationMinutes,
       icon,
       resources: Object.freeze({
-        video: Object.freeze({ url: videoUrl }),
-        document: Object.freeze({ src: `${folder}/documento.pdf` }),
-        podcast: Object.freeze({ url: podcastUrl }),
-        multimedia: Object.freeze({ src: `${folder}/actividad/index.html` }),
+        video: Object.freeze({ url: videoUrl, id: idOf('video') }),
+        document: Object.freeze({ src: `${folder}/documento.pdf`, id: idOf('document') }),
+        podcast: Object.freeze({ url: podcastUrl, id: idOf('podcast') }),
+        multimedia: Object.freeze({ src: `${folder}/actividad/index.html`, id: idOf('multimedia') }),
       }),
     });
   }
@@ -58,6 +62,8 @@
   const TOPICS = Object.freeze([
     defineTopic({
       number: 1,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 1, document: 2, podcast: 3, multimedia: 4 },
       title: 'Fundamentos y principios',
       description:
         'Qué es la seguridad social, sus principios (universalidad, solidaridad, integralidad, unidad y participación) y cómo está organizada.',
@@ -68,6 +74,8 @@
     }),
     defineTopic({
       number: 2,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 5, document: 6, podcast: 7, multimedia: 8 },
       title: 'Protección frente a los riesgos',
       description:
         'Salud, riesgos laborales y maternidad, con el caso de Camilo, mensajero que sufre un accidente de trabajo.',
@@ -76,6 +84,8 @@
     }),
     defineTopic({
       number: 3,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 9, document: 10, podcast: 11, multimedia: 12 },
       title: 'Vejez y protección al cesante',
       description: 'Pensión, semanas de cotización y qué hacer al perder el empleo.',
       durationMinutes: 20,
@@ -84,6 +94,8 @@
     // Temas 4 a 7: textos de ejemplo. Reemplázalos con el contenido definitivo.
     defineTopic({
       number: 4,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 13, document: 14, podcast: 15, multimedia: 16 },
       title: 'Título del tema 4',
       description: 'Descripción pendiente del tema 4.',
       durationMinutes: 20,
@@ -91,6 +103,8 @@
     }),
     defineTopic({
       number: 5,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 17, document: 18, podcast: 19, multimedia: 20 },
       title: 'Título del tema 5',
       description: 'Descripción pendiente del tema 5.',
       durationMinutes: 20,
@@ -98,6 +112,8 @@
     }),
     defineTopic({
       number: 6,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 21, document: 22, podcast: 23, multimedia: 24 },
       title: 'Título del tema 6',
       description: 'Descripción pendiente del tema 6.',
       durationMinutes: 20,
@@ -105,6 +121,8 @@
     }),
     defineTopic({
       number: 7,
+      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
+      resourceIds: { video: 25, document: 26, podcast: 27, multimedia: 28 },
       title: 'Título del tema 7',
       description: 'Descripción pendiente del tema 7.',
       durationMinutes: 20,
@@ -115,6 +133,13 @@
   MiRed.courseConfig = Object.freeze({
     /** Etiqueta que se muestra antes del número ("Unidad 1"). */
     topicLabel: 'Tema',
+    /**
+     * Orígenes del LMS (ventana padre) desde los que se acepta el id del curso
+     * por postMessage: { tipo: 'ID_CURSO', idCurso: '2' }.
+     * El mismo origen del sitio siempre se acepta (pruebas locales).
+     * Ejemplo: ['https://campus.unab.edu.co']
+     */
+    lmsOrigins: Object.freeze([]),
     lockedMessage: 'Se activa al terminar la unidad anterior.',
     statusLabels: Object.freeze({ pending: 'Pendiente', completed: 'Completado' }),
     resourceTypes: RESOURCE_TYPES,

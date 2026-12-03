@@ -70,6 +70,8 @@
 
   /** Identifica cada interacción con un recurso (una apertura = una sesión). */
   let activeSessionId = null;
+  /** Id del curso que envía el LMS (ventana padre) por postMessage. */
+  let courseId = null;
 
   /** URL del visor PDF.js; el PDF debe ser del mismo origen que el visor. */
   function toPdfViewerUrl(pdfSrc) {
@@ -89,10 +91,36 @@
     if (!frame || event.source !== frame.contentWindow) return;
     if (event.data?.tipo === 'SOLICITAR_SESION_PDF') {
       frame.contentWindow.postMessage(
-        { tipo: 'RESPUESTA_SESION_PDF', idSesion: activeSessionId },
+        {
+          tipo: 'RESPUESTA_SESION_PDF',
+          idSesion: activeSessionId,
+          idCurso: courseId,
+          idRecurso: activeTopic?.resources.document.id ?? null,
+        },
         window.location.origin
       );
     }
+  }
+
+  /** Recibe el id del curso que envía el LMS: { tipo: 'ID_CURSO', idCurso }. */
+  function handleLmsMessage(event) {
+    if (event.source !== window.parent) return;
+    const allowed =
+      event.origin === window.location.origin || (config.lmsOrigins ?? []).includes(event.origin);
+    if (!allowed) return;
+    if (event.data?.tipo === 'ID_CURSO' && event.data.idCurso != null) {
+      courseId = String(event.data.idCurso);
+    }
+  }
+
+  /** Si la página está embebida en el LMS, le pide el id del curso. */
+  function requestCourseId() {
+    if (window.parent === window) return;
+    const origins = config.lmsOrigins ?? [];
+    // Sin orígenes configurados no se sabe a quién enviar: se espera el mensaje del LMS.
+    origins.forEach((origin) => {
+      window.parent.postMessage({ tipo: 'SOLICITAR_ID_CURSO' }, origin);
+    });
   }
 
   function stopVideoTracking() {
@@ -303,6 +331,8 @@
     elements.tabs.addEventListener('keydown', handleTabKeydown);
 
     window.addEventListener('message', handleViewerMessage);
+    window.addEventListener('message', handleLmsMessage);
+    requestCourseId();
 
     // Antes de ocultar: el iframe aún existe y puede guardar su avance final.
     modalElement.addEventListener('hide.bs.modal', finalizePdfSession);
