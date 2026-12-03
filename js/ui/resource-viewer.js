@@ -255,6 +255,8 @@
           topicId: activeTopic.id,
           idSesion: activeSessionId,
           recurso: resourceKey, // 'video' | 'podcast': el avance se guarda por separado
+          idCurso: courseId,
+          idRecurso: resource.id ?? null,
         });
       }
     }
