@@ -9,6 +9,7 @@
  *   paginas_distintas  -> secciones visitadas (abiertas al menos una vez)
  *   porcentaje         -> secciones visitadas / total
  *   paginas            -> { "1": { id, titulo, visitas, segundos }, ... }
+ *                         (id numérico: "s4" -> 4; "bibliografia" -> su posición)
  *   vista_completa     -> '1' cuando se han visitado todas las secciones
  *
  * Una sección cuenta como visitada en cuanto se abre (sin tiempo mínimo).
@@ -58,9 +59,15 @@ function seguimiento_documento_html(iframe, contexto = {}) {
 
   // Registro por sección, con la misma forma que las páginas del PDF.
   const registro = {};
+  // id numérico de la sección: "s4" -> 4. Las que no tienen número en su id
+  // (p. ej. "bibliografia") usan su posición en el documento.
+  const idNumerico = (seccion, indice) => {
+    const coincidencia = /^s(\d+)$/.exec(seccion.id);
+    return coincidencia ? Number(coincidencia[1]) : indice + 1;
+  };
   secciones.forEach((seccion, indice) => {
     registro[indice + 1] = {
-      id: seccion.id,
+      id: idNumerico(seccion, indice),
       titulo: seccion.querySelector('.acc-title')?.textContent.trim() ?? '',
       visitas: 0,
       segundos: 0,
