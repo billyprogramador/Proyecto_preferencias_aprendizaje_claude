@@ -65,42 +65,12 @@
     video: VIDEO_IFRAME_ID,
     podcast: PODCAST_IFRAME_ID,
   });
-  const PDF_IFRAME_ID = 'pdf-tema';
-  const PDF_VIEWER_PATH = 'lib/visor/web/viewer.html';
+  const DOCUMENT_IFRAME_ID = 'documento-tema';
 
   /** Identifica cada interacción con un recurso (una apertura = una sesión). */
   let activeSessionId = null;
   /** Id del curso que envía el LMS (ventana padre) por postMessage. */
-  let courseId = null;
-
-  /** URL del visor PDF.js; el PDF debe ser del mismo origen que el visor. */
-  function toPdfViewerUrl(pdfSrc) {
-    return `${PDF_VIEWER_PATH}?file=${pdfSrc}`;
-  }
-
-  /** Pide al visor que guarde el avance final de la sesión PDF en curso. */
-  function finalizePdfSession() {
-    const frame = document.getElementById(PDF_IFRAME_ID);
-    frame?.contentWindow?.postMessage({ tipo: 'FINALIZAR_SESION_PDF' }, window.location.origin);
-  }
-
-  /** Atiende la solicitud de sesión que el visor PDF envía al cargar. */
-  function handleViewerMessage(event) {
-    if (event.origin !== window.location.origin) return;
-    const frame = document.getElementById(PDF_IFRAME_ID);
-    if (!frame || event.source !== frame.contentWindow) return;
-    if (event.data?.tipo === 'SOLICITAR_SESION_PDF') {
-      frame.contentWindow.postMessage(
-        {
-          tipo: 'RESPUESTA_SESION_PDF',
-          idSesion: activeSessionId,
-          idCurso: courseId,
-          idRecurso: activeTopic?.resources.document.id ?? null,
-        },
-        window.location.origin
-      );
-    }
-  }
+  let courseId = 2;
 
   /** Recibe el id del curso que envía el LMS: { tipo: 'ID_CURSO', idCurso }. */
   function handleLmsMessage(event) {
@@ -125,6 +95,11 @@
 
   function stopVideoTracking() {
     if (typeof detener_seguimiento_video === 'function') detener_seguimiento_video();
+  }
+
+  /** Guarda el avance final de la sesión del documento HTML en curso. */
+  function stopDocumentTracking() {
+    if (typeof detener_seguimiento_documento === 'function') detener_seguimiento_documento();
   }
 
   function createFrame(src, title, extraClass, id) {
@@ -184,12 +159,12 @@
       if (!resource.src) return [createEmptyState(type.label)];
       return [
         createFrame(
-          toPdfViewerUrl(resource.src),
+          resource.src,
           `${type.label}: ${topic.title}`,
           'resource-frame--document',
-          PDF_IFRAME_ID
+          DOCUMENT_IFRAME_ID
         ),
-        // Se abre el PDF original: en otra pestaña no hay sesión ni seguimiento.
+        // En otra pestaña no hay sesión ni seguimiento.
         createOpenLink(resource.src, 'Abrir el documento en una pestaña nueva'),
       ];
     },
@@ -241,7 +216,7 @@
     });
 
     const resource = activeTopic.resources[resourceKey] ?? {};
-    finalizePdfSession();
+    stopDocumentTracking();
     stopVideoTracking();
     activeSessionId = crypto.randomUUID();
     elements.panel.replaceChildren(...renderers[resourceKey](resource, type, activeTopic));
@@ -261,11 +236,18 @@
       }
     }
 
-    // El visor PDF responde con SOLICITAR_SESION_PDF y recibe el idSesion.
-    if (resourceKey === 'document') {
-      const frame = document.getElementById(PDF_IFRAME_ID);
+    // El documento HTML es del mismo origen: se sigue al terminar de cargar.
+    if (resourceKey === 'document' && typeof seguimiento_documento_html === 'function') {
+      const frame = document.getElementById(DOCUMENT_IFRAME_ID);
+      const sessionId = activeSessionId;
       frame?.addEventListener('load', () => {
-        frame.contentWindow.postMessage({ tipo: 'SOLICITAR_SESION_PDF' }, window.location.origin);
+        // Se ignora si ya se cambió de recurso mientras cargaba.
+        if (sessionId !== activeSessionId) return;
+        seguimiento_documento_html(frame, {
+          idSesion: sessionId,
+          idCurso: courseId,
+          idRecurso: resource.id ?? null,
+        });
       });
     }
   }
@@ -332,14 +314,14 @@
     });
     elements.tabs.addEventListener('keydown', handleTabKeydown);
 
-    window.addEventListener('message', handleViewerMessage);
     window.addEventListener('message', handleLmsMessage);
     requestCourseId();
 
-    // Antes de ocultar: el iframe aún existe y puede guardar su avance final.
-    modalElement.addEventListener('hide.bs.modal', finalizePdfSession);
+    // Antes de ocultar: el iframe aún existe y se guarda el avance final.
+    modalElement.addEventListener('hide.bs.modal', stopDocumentTracking);
 
     modalElement.addEventListener('hidden.bs.modal', () => {
+      stopDocumentTracking();
       stopVideoTracking();
       activeSessionId = null;
       elements.panel.replaceChildren();

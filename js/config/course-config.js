@@ -52,7 +52,7 @@
       icon,
       resources: Object.freeze({
         video: Object.freeze({ url: videoUrl, id: idOf('video') }),
-        document: Object.freeze({ src: `${folder}/documento.pdf`, id: idOf('document') }),
+        document: Object.freeze({ src: `${folder}/documento.html`, id: idOf('document') }),
         podcast: Object.freeze({ url: podcastUrl, id: idOf('podcast') }),
         multimedia: Object.freeze({ src: `${folder}/actividad/index.html`, id: idOf('multimedia') }),
       }),
