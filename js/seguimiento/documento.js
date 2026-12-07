@@ -8,8 +8,8 @@
  *   total_paginas      -> total de secciones
  *   paginas_distintas  -> secciones visitadas (abiertas al menos una vez)
  *   porcentaje         -> secciones visitadas / total
- *   paginas            -> { "1": { id, titulo, visitas, segundos }, ... }
- *                         (id numérico: "s4" -> 4; "bibliografia" -> su posición)
+ *   paginas            -> { "1": { pagina, titulo, visitas, segundos }, ... }
+ *                         (pagina: "s4" -> 4; "bibliografia" -> su posición)
  *   vista_completa     -> '1' cuando se han visitado todas las secciones
  *
  * Una sección cuenta como visitada en cuanto se abre (sin tiempo mínimo).
@@ -67,7 +67,7 @@ function seguimiento_documento_html(iframe, contexto = {}) {
   };
   secciones.forEach((seccion, indice) => {
     registro[indice + 1] = {
-      id: idNumerico(seccion, indice),
+      pagina: idNumerico(seccion, indice),
       titulo: seccion.querySelector('.acc-title')?.textContent.trim() ?? '',
       visitas: 0,
       segundos: 0,
