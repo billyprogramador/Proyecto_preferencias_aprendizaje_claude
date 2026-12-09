@@ -1,0 +1,144 @@
+/* ===== Layouts «Tema 1. Paradigmas de la Seguridad Social» (identidad del PPTX: azul marino, naranja, Raleway) =====
+   Se inserta con --css-final (después de la plantilla). Dentro de .slide, todo en em. */
+:root {
+  --navy: #102B46; --navy-band: #102B46; --royal: #07558F; --cobalt: #07558F;
+  --ink: #102B46; --ink-soft: #2C4560; --tint: #EEF6FC; --line: #C7DBEA; --page: #E6F2FD;
+  --state: #FF9D27;
+  --f-display: "Raleway", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-body: "Raleway", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --dk: #003869; --orange: #FF9D27; --idea: #0E558A; --deep: #0E558A;
+}
+.slide { font-family: var(--f-body); }
+.slide.dk { background: var(--dk); color: #fff; }
+.slide.lt { background: #EEF6FC; color: var(--ink); }
+.slide p, .slide li { line-height: 1.55; }
+.slide strong { font-weight: 700; }
+.tx-title { font: 700 1.6em/1.25 var(--f-display); padding-bottom: .45em; border-bottom: 2px solid var(--orange); }
+.dk .tx-title { color: #fff; }
+.lt .tx-title { color: var(--ink); }
+.deco-bar { position: absolute; right: 0; bottom: 0; width: 9.3%; height: .5em; background: var(--orange); }
+.s-strip.rt .deco-bar { right: auto; left: 0; }
+
+/* ---------- Portada ---------- */
+.s-cover { display: flex; align-items: safe center; background: #05294B; color: #fff; }
+.cover-bg { position: absolute; inset: 0; z-index: -1; }
+.cover-bg img { width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.cover-text { position: relative; width: 62%; padding: 3em 0 3em 6%; display: grid; gap: 1.4em; justify-items: start; flex: 0 0 auto; }
+.cover-logo { width: 7.3em; height: auto; }
+.cover-unit { font: 700 2.05em/1.3 var(--f-display); color: #fff; text-transform: uppercase; max-width: 15em; }
+.cover-title { font: 700 1.75em/1.3 var(--f-display); color: #10233B; background: var(--orange);
+  box-shadow: 0 0 0 100vmax var(--orange); clip-path: inset(-.45em -1.2em -.45em -100vmax); padding: .1em 0; max-width: 16em; }
+.cover-photo { display: none; }
+
+/* ---------- Sección: panel izquierdo con foto + título, idea principal y texto ---------- */
+.s-sec { display: grid; grid-template-columns: 26.25% 1fr; }
+.sec-side { margin: 0; position: relative; overflow: hidden; background: #E6F2FD; }
+.s-sec.ph .sec-side { background: #0B2A4A; }
+.sec-side img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.sec-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.3em; padding: 2.4em 5% 2.8em 4%; }
+.sec-title { font: 700 1.75em/1.25 var(--f-display); color: #fff; padding-bottom: .5em; border-bottom: 2px solid var(--orange); }
+.idea { display: grid; grid-template-columns: 3.2em 1fr; gap: 1em; align-items: center; background: var(--idea); color: #fff;
+  border: 1.5px solid var(--orange); border-radius: .5em; padding: .9em 1.3em .9em 1em; font-size: 1.08em; }
+.idea-ic { width: 3em; height: auto; }
+.sec-main > p { font-size: 1.08em; }
+
+/* ---------- Texto con franja fotográfica (izquierda o derecha) ---------- */
+.s-strip, .s-tb, .s-bib { display: grid; grid-template-columns: 22.9% 1fr; }
+.s-strip.rt { grid-template-columns: 1fr 23%; }
+.s-strip.rt .strip { order: 2; }
+.strip { margin: 0; position: relative; overflow: hidden; background: #0B2A4A; }
+.strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.tx-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.2em; padding: 2.4em 5.2% 2.8em 4.3%; }
+.s-strip.rt .tx-main { padding: 2.4em 4.3% 2.8em 5%; }
+.tx-body { display: grid; gap: 1em; font-size: 1.08em; }
+
+/* ---------- Franja superior + dos columnas ---------- */
+.s-band { display: flex; flex-direction: column; }
+.band { margin: 0; height: 9.5em; flex: 0 0 auto; border-bottom: .25em solid var(--orange); overflow: hidden; }
+.band img { width: 100%; height: 100%; object-fit: cover; object-position: left center; }
+.band-main { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: safe center; gap: 1.2em; padding: 1.6em 5% 2.4em 4.8%; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4.2em; position: relative; }
+.cols::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.col { display: grid; gap: .9em; align-content: start; font-size: 1.02em; }
+.col::before { content: ""; display: block; width: 2.3em; height: 2px; background: var(--orange); }
+
+/* ---------- Tarjeta central (bloques naranjas) ---------- */
+.s-card { display: flex; align-items: safe center; justify-content: safe center; padding: 2.2em 8.75%; }
+.blk { position: absolute; background: var(--orange); z-index: -1; }
+.blk-a { left: 0; bottom: 0; width: 33.75%; height: 34.8%; }
+.blk-b { right: 0; top: 0; width: 31.35%; height: 15.5%; }
+.card-main { width: 100%; display: grid; gap: 1.2em; flex: 1 0 auto; }
+.cbox { display: grid; grid-template-columns: auto 1fr; gap: 0 2.2em; align-items: center; background: #E6F2FD;
+  border: 1.5px solid var(--orange); padding: 2em 3.4em 2em 2.2em; }
+.cbox-ic { width: 9em; height: auto; padding-right: 2em; border-right: 2px solid var(--orange); }
+.ctext { font-size: 1.08em; display: grid; gap: .8em; }
+
+/* ---------- Pestañas 4.1 / 4.2 ---------- */
+.tb-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.3em; padding: 2.2em 5% 2.6em 4%; }
+.s-tb .tabwrap { padding: 0; flex: 0 0 auto; position: relative; }
+.s-tb .tablist { gap: .6em; }
+.s-tb .tab { flex: 0 1 13em; min-height: 3.2em; background: #fff; color: var(--idea); border-color: var(--idea); font: 700 1em/1.25 var(--f-display); }
+.s-tb .tab[aria-selected="true"] { background: var(--idea); color: #fff; border-color: var(--idea); box-shadow: inset 0 -.3em 0 var(--orange), 0 .4em 1em rgba(0, 0, 60, .25); }
+.s-tb .tabpanels { border-color: var(--idea); border-radius: 0 .9em .9em .9em; padding: 1.5em 2em 1.4em; box-shadow: 0 .5em 1.4em rgba(0, 0, 60, .12); }
+.s-tb .tabpanel { gap: .9em; font-size: 1.02em; color: var(--ink); max-width: none; }
+.s-tb .cursor { left: 11.5em; top: 1.7em; }
+
+/* ---------- Bibliografía ---------- */
+.s-bib { grid-template-columns: 18.75% 1fr; }
+.bib-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.1em; padding: 2.2em 5% 2.4em 4%; }
+.bib-list { list-style: none; display: grid; gap: .75em; font-size: 1.02em; }
+.bib-list li { position: relative; padding-left: 1.3em; }
+.bib-list li::before { content: ""; position: absolute; left: 0; top: .62em; width: .42em; height: .42em; background: var(--orange); }
+.bib-list a { color: #07558F; font-weight: 700; text-decoration: underline; text-underline-offset: .15em; }
+.bib-list a:hover { color: var(--ink); text-decoration-thickness: 2px; }
+
+/* ---------- Una columna (reproductor < 56 veces la letra base) ---------- */
+@container player (max-width: 56em) {
+  .s-strip, .s-strip.rt, .s-tb, .s-bib, .s-sec { grid-template-columns: 1fr; }
+  .strip, .sec-side { display: none; }
+  .tx-main, .s-strip.rt .tx-main, .sec-main, .tb-main, .bib-main { padding: 1.6em 1.4em 2em; }
+  .cols { grid-template-columns: 1fr; gap: 1.4em; }
+  .cols::before { display: none; }
+  .band { height: 5em; }
+  .band-main { padding: 1.3em 1.4em 2em; }
+  .s-card { padding: 1.6em 1.4em 2em; }
+  .cbox { grid-template-columns: 1fr; padding: 1.3em 1.2em; }
+  .cbox-ic { display: none; }
+  .blk-a { width: 40%; height: 12%; }
+  .blk-b { width: 40%; height: 1.2em; }
+  .s-tb .cursor { display: none; }
+  .s-tb .tabpanels { border-radius: .9em; padding: 1.2em 1.1em; }
+  .deco-bar { display: none; }
+}
+/* Portada: con poco ancho, logo + texto + foto debajo (nunca texto sobre foto) */
+@container player (max-width: 72em) {
+  .s-cover { flex-direction: column; align-items: stretch; justify-content: safe center; }
+  .s-cover .cover-bg { display: none; }
+  .cover-text { width: 100%; padding: 2em 1.6em 1.4em; }
+  .cover-title { clip-path: inset(-.45em -100vmax -.45em -100vmax); max-width: none; }
+  .cover-photo { display: block; width: auto; max-width: min(20em, 80%); height: auto; max-height: 26em; object-fit: contain; margin: 1em auto 0; }
+}
+@container player (max-width: 30em) {
+  .cover-unit { font-size: 1.55em; }
+  .cover-title { font-size: 1.4em; }
+  .tx-title, .sec-title { font-size: 1.4em; }
+  .idea { grid-template-columns: 1fr; }
+  .idea-ic { display: none; }
+}
+/* Celular girado: sin fotos decorativas */
+@media (orientation: landscape) and (max-height: 520px) {
+  .s-strip, .s-strip.rt, .s-tb, .s-bib, .s-sec { grid-template-columns: 1fr; }
+  .strip, .sec-side { display: none; }
+  .band { height: 4em; }
+}
+/* Alto contraste del recurso */
+html:is(.hc-light, .hc-dark) :is(.s-strip, .s-strip.rt, .s-tb, .s-bib, .s-sec) { grid-template-columns: 1fr; }
+html:is(.hc-light, .hc-dark) :is(.blk, .deco-bar) { display: none !important; }
+html:is(.hc-light, .hc-dark) .cols::before { display: none !important; }
+html:is(.hc-light, .hc-dark) .cover-title { clip-path: none !important; padding: .3em .5em; border: 2px solid currentColor; }
+html:is(.hc-light, .hc-dark) .idea { border: 2px solid currentColor !important; }
+html:is(.hc-light, .hc-dark) .cbox { border: 2px solid currentColor !important; }
+html:is(.hc-light, .hc-dark) .bib-list li::before, html:is(.hc-light, .hc-dark) .col::before { background: currentColor !important; }
+html:is(.hc-light, .hc-dark) .s-cover .cover-logo { width: 7.3em; margin: 0; }
+html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
+@media (forced-colors: active) { .idea, .cbox { border: 1px solid CanvasText; } }

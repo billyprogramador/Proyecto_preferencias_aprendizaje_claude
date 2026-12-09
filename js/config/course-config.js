@@ -71,7 +71,7 @@
       number: 2,
       // id_recurso en la API (ejemplo: reemplazar por los ids reales).
       resourceIds: { video: 5, document: 6, multimedia: 8 },
-      title: 'Protección frente a los riesgos',
+      title: 'Principios constitucionales, internacionales y legales de la Seguridad Social',
       description:
         'Salud, riesgos laborales y maternidad, con el caso de Camilo, mensajero que sufre un accidente de trabajo.',
       durationMinutes: 25,
@@ -81,7 +81,7 @@
       number: 3,
       // id_recurso en la API (ejemplo: reemplazar por los ids reales).
       resourceIds: { video: 9, document: 10, multimedia: 12 },
-      title: 'Vejez y protección al cesante',
+      title: 'El Subsistema de Pensiones',
       description: 'Pensión, semanas de cotización y qué hacer al perder el empleo.',
       durationMinutes: 20,
       icon: 'topic-elder',
@@ -91,7 +91,7 @@
       number: 4,
       // id_recurso en la API (ejemplo: reemplazar por los ids reales).
       resourceIds: { video: 13, document: 14, multimedia: 16 },
-      title: 'Título del tema 4',
+      title: 'El Subsistema de Salud',
       description: 'Descripción pendiente del tema 4.',
       durationMinutes: 20,
       icon: 'topic-family',
@@ -100,7 +100,7 @@
       number: 5,
       // id_recurso en la API (ejemplo: reemplazar por los ids reales).
       resourceIds: { video: 17, document: 18, multimedia: 20 },
-      title: 'Título del tema 5',
+      title: 'El Subsistema de Salud',
       description: 'Descripción pendiente del tema 5.',
       durationMinutes: 20,
       icon: 'topic-briefcase',
