@@ -3,14 +3,14 @@
  *
  * - seguimiento_reproductor_video(idIframe, contexto): inicia el seguimiento.
  *   `contexto`: { topicId, idSesion, recurso, idCurso, idRecurso }, donde
- *   `recurso` ('video' | 'podcast') distingue el avance de cada pestaña.
+ *   `recurso` es la clave del recurso ('video').
  * - detener_seguimiento_video(): guarda el avance final (finalizada = 1)
  *   y libera el reproductor y sus listeners.
  *
  * Con la API (js/seguimiento/manager.js):
  *   1. Al abrir el recurso se inicia la sesión (iniciarSeguimientoRecurso).
  *   2. En cada play, pausa, salto en la línea de tiempo y fin del video
- *      se guarda el avance (guardarAvanceRecurso), igual que el PDF.
+ *      se guarda el avance (guardarAvanceRecurso), igual que el documento.
  *   3. Al cerrar el modal o pasar a otro recurso se guarda con finalizada = 1.
  *   Al ocultar la pestaña del navegador se guarda el último estado (sin
  *   finalizar) y se pausan los envíos hasta que la persona vuelva.
@@ -41,6 +41,7 @@ function detener_seguimiento_video() {
     player.off('seeked');
     player.off('ended');
     player.off('timeupdate');
+    player.off('playbackratechange');
     player.destroy();
   } catch (e) {
     // El iframe pudo haberse retirado del DOM antes; no es un error.
@@ -50,7 +51,11 @@ function detener_seguimiento_video() {
 
 function seguimiento_reproductor_video(idIframe, contexto = {}) {
   const iframe = document.getElementById(idIframe);
-  if (!iframe || !window.Vimeo) return;
+  if (!iframe) return;
+  if (!window.Vimeo) {
+    console.warn('Seguimiento: no se cargó el SDK de Vimeo (https://player.vimeo.com/api/player.js); el video no se sigue.');
+    return;
+  }
 
   // Evita reproductores/listeners duplicados al reabrir el video.
   detener_seguimiento_video();
@@ -69,6 +74,19 @@ function seguimiento_reproductor_video(idIframe, contexto = {}) {
   let posicionActual = 0;
   let posicionMaxima = 0;
   let vistaCompleta = false;
+  // Tiempo realmente reproducido (segundos): suma el avance entre
+  // timeupdate consecutivos mientras se reproduce, sin contar los saltos.
+  let segundosReproducidos = 0;
+  let reproduciendo = false;
+  const MAX_AVANCE_CONTINUO_S = 1.5;
+  // Velocidad de reproducción (1 = normal): la última usada y la más alta.
+  let velocidadActual = 1;
+  let velocidadMaxima = 1;
+
+  const redondear = (valor, decimales) => {
+    const factor = 10 ** decimales;
+    return Math.round((Number(valor) || 0) * factor) / factor;
+  };
 
   const apiDisponible = typeof iniciarSeguimientoRecurso === 'function';
 
@@ -88,18 +106,25 @@ function seguimiento_reproductor_video(idIframe, contexto = {}) {
     // al ocultar (forzar) y el cierre (finalizada).
     if (document.hidden && !finalizada && !forzar) return;
     const duracion = datos.duracionVideo;
+    // La API rechaza duraciones menores a 1 s: mientras Vimeo no entrega la
+    // duración no hay avance que guardar (el siguiente evento lo enviará).
+    if (!(duracion >= 1)) return;
+    // Campos de la tabla preferencias_seguimientoVideo (ps 121).
     guardarAvanceRecurso(contexto.idSesion, {
+      ps: typeof PS_AVANCE_VIDEO === 'number' ? PS_AVANCE_VIDEO : 121,
       evento,
-      duracion_video: duracion,
-      posicion_actual: posicionActual,
-      posicion_maxima: posicionMaxima,
-      porcentaje: duracion > 0
-        ? Math.min(100, Math.round((posicionMaxima / duracion) * 100))
-        : 0,
+      duracion_video: redondear(duracion, 3),
+      segundos_reproducidos: redondear(segundosReproducidos, 3),
+      posicion_actual: redondear(posicionActual, 3),
+      // La API calcula porcentaje_alcanzado con la posición máxima alcanzada.
+      posicion_maxima: redondear(Math.min(posicionMaxima, duracion), 3),
+      porcentaje_alcanzado: redondear(Math.min(100, (posicionMaxima / duracion) * 100), 2),
+      velocidad_reproduccion: velocidadActual,
+      velocidad_maxima: velocidadMaxima,
       cant_play: datos.cantPlay,
       cant_pausa: datos.cantPausa,
-      cant_manipulacion_linea_tiempo: datos.cantmanipulacionLineaTiempo,
-      vista_completa: vistaCompleta ? '1' : '0',
+      cant_saltos: datos.cantmanipulacionLineaTiempo,
+      video_completado: vistaCompleta ? '1' : '0',
       finalizada,
     });
   }
@@ -137,17 +162,35 @@ function seguimiento_reproductor_video(idIframe, contexto = {}) {
 
   // Posición en tiempo real (sin llamadas a la API).
   actual.on('timeupdate', function (data) {
+    const avance = data.seconds - posicionActual;
+    if (reproduciendo && avance > 0 && avance <= MAX_AVANCE_CONTINUO_S) {
+      segundosReproducidos += avance;
+    }
     posicionActual = data.seconds;
     if (data.seconds > posicionMaxima) posicionMaxima = data.seconds;
   });
 
+  // Cambio de velocidad de reproducción (0.5x, 1x, 1.5x, 2x...).
+  function registrarVelocidad(velocidad) {
+    if (!(velocidad > 0)) return;
+    velocidadActual = velocidad;
+    if (velocidad > velocidadMaxima) velocidadMaxima = velocidad;
+  }
+  actual.getPlaybackRate().then(registrarVelocidad).catch(() => {});
+  actual.on('playbackratechange', function (data) {
+    registrarVelocidad(data && data.playbackRate);
+    emitir('velocidad', { velocidad: velocidadActual });
+  });
+
   // 2. Guardar avance en cada acción.
   actual.on('play', function () {
+    reproduciendo = true;
     datos.cantPlay++;
     emitir('play');
   });
 
   actual.on('pause', function () {
+    reproduciendo = false;
     datos.cantPausa++;
     actual.getCurrentTime().then(function (seconds) {
       datos.posicionPausaVideo = seconds;
@@ -165,6 +208,7 @@ function seguimiento_reproductor_video(idIframe, contexto = {}) {
 
   // Vista completa del video.
   actual.on('ended', function () {
+    reproduciendo = false;
     vistaCompleta = true;
     posicionMaxima = datos.duracionVideo || posicionMaxima;
     emitir('ended');

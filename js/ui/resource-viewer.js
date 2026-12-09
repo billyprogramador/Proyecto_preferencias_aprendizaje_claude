@@ -1,5 +1,5 @@
 /**
- * Visor de recursos de un tema (video, documento, pódcast y multimedia interactivo).
+ * Visor de recursos de un tema (video, documento y multimedia interactivo).
  * Usa el modal de Bootstrap. El contenido de cada formato se carga solo cuando
  * se selecciona y se descarta al cerrar, para no reproducir medios en segundo plano.
  */
@@ -59,11 +59,9 @@
   }
 
   const VIDEO_IFRAME_ID = 'video-tema';
-  const PODCAST_IFRAME_ID = 'podcast-tema';
   /** Recursos de Vimeo con seguimiento: clave del recurso -> id de su iframe. */
   const VIMEO_TRACKED_IFRAMES = Object.freeze({
     video: VIDEO_IFRAME_ID,
-    podcast: PODCAST_IFRAME_ID,
   });
   const DOCUMENT_IFRAME_ID = 'documento-tema';
 
@@ -169,20 +167,6 @@
       ];
     },
 
-    // El pódcast se publica como video de Vimeo y comparte el seguimiento del video.
-    podcast(resource, type, topic) {
-      const embedUrl = toVideoEmbedUrl(resource.url);
-      if (!embedUrl) return [createEmptyState(type.label)];
-      return [
-        createFrame(
-          embedUrl,
-          `${type.label}: ${topic.title}`,
-          'ratio ratio-16x9',
-          PODCAST_IFRAME_ID
-        ),
-      ];
-    },
-
     multimedia(resource, type, topic) {
       if (!resource.src) return [createEmptyState(type.label)];
       return [
@@ -229,7 +213,7 @@
         seguimiento_reproductor_video(trackedIframeId, {
           topicId: activeTopic.id,
           idSesion: activeSessionId,
-          recurso: resourceKey, // 'video' | 'podcast': el avance se guarda por separado
+          recurso: resourceKey,
           idCurso: courseId,
           idRecurso: resource.id ?? null,
         });

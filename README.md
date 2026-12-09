@@ -22,7 +22,7 @@ index.html                       Maquetación, íconos SVG y plantillas <templat
 css/styles.css                   Estilos personalizados (tokens, modo oscuro, responsive)
 assets/img/                      Imágenes del diseño
 contenido/tema-N/                Recursos de cada tema
-  documento.pdf
+  documento.html                 Documento del tema (acordeón; seguimiento por sección)
   actividad/index.html           Paquete multimedia (se muestra en un iframe)
 js/
   config/course-config.js        Textos, duraciones y rutas de los 7 temas (fuente única)
@@ -31,7 +31,7 @@ js/
   progress/course-progress.js      Coordinador: cálculo → interfaz
   ui/progress-indicator.js         Pinta la barra de progreso general
   ui/topic-cards.js                Construye las tarjetas y aplica su estado
-  ui/resource-viewer.js            Visor modal de video, documento, pódcast y actividad
+  ui/resource-viewer.js            Visor modal de video, documento y actividad
   ui/display-preferences.js        Tamaño de texto y modo oscuro
   integration/tracking-adapter.js  Punto de entrada de los datos de la API
   app.js                           Arranque
@@ -44,10 +44,9 @@ Todo el código se expone bajo un único objeto global, `window.MiRed`, para no 
 
 - Los temas 1–3 usan los textos de la imagen de referencia; los temas 4–7 tienen textos de
   ejemplo. Edita solo `js/config/course-config.js`.
-- Los PDF y actividades incluidos son de ejemplo: reemplázalos con los mismos nombres.
-- Para el video y el pódcast, completa `videoUrl` y `podcastUrl` del tema con un enlace de Vimeo
-  (el pódcast se publica como video; el seguimiento solo funciona con Vimeo). Mientras estén
-  vacíos, el visor muestra "recurso aún no disponible".
+- Los documentos y actividades incluidos son de ejemplo: reemplázalos con los mismos nombres.
+- Para el video, completa `videoUrl` del tema con un enlace de Vimeo (el seguimiento solo
+  funciona con Vimeo). Mientras esté vacío, el visor muestra "recurso aún no disponible".
 
 ## Flujo del progreso
 

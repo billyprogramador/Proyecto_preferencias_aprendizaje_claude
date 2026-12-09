@@ -16,7 +16,6 @@
   /* Colores de formato: todos con contraste ≥ 4.5:1 frente al texto blanco. */
   --res-video: #d23a2f;
   --res-document: #1f74b2;
-  --res-podcast: #7a4cb8;
   --res-multimedia: #14796f;
 
   /* Indicador de foco (contraste ≥ 3:1 con el fondo, WCAG 1.4.11 / 2.4.7). */
@@ -135,9 +134,9 @@ main {
 }
 
 .brand__logo {
-  width: 3.6rem;
-  height: 2.4rem;
-  color: var(--brand-orange);
+  display: block;
+  width: auto;
+  height: 2.8rem;
 }
 
 .brand__name {
@@ -191,7 +190,7 @@ main {
   position: absolute;
   inset: 0 0 0 auto;
   width: 66%;
-  background: url('../assets/img/hero-ilustracion.jpg') right center / cover no-repeat;
+  background: url('../assets/img/Banner_Red_de_protección_y_comunidad.png') right center / cover no-repeat;
   -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 12%, #000 40%);
   mask-image: linear-gradient(to right, transparent 0, transparent 12%, #000 40%);
 }
@@ -416,8 +415,6 @@ main {
 .resource-tab--video { --res-color: var(--res-video); }
 .resource-button--document,
 .resource-tab--document { --res-color: var(--res-document); }
-.resource-button--podcast,
-.resource-tab--podcast { --res-color: var(--res-podcast); }
 .resource-button--multimedia,
 .resource-tab--multimedia { --res-color: var(--res-multimedia); }
 
@@ -661,7 +658,7 @@ main {
 @media (max-width: 575.98px) {
   .brand__name { font-size: 1.1rem; }
   .brand__subtitle { font-size: 0.8rem; }
-  .brand__logo { width: 2.8rem; height: 1.9rem; }
+  .brand__logo { height: 2.2rem; }
   .btn-tool { width: 2.2rem; height: 2.2rem; }
 
   .hero { padding: 2rem 0 5rem; }

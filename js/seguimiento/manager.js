@@ -17,6 +17,11 @@
  */
 const API_URL_SEGUIMIENTO = 'https://unabdigital.unab.edu.co/UNABVirtualAPI_seguimientoLMS/api/';
 
+/** Códigos `ps` de la API: inicio de sesión y avance de cada tipo de recurso. */
+const PS_INICIO_SESION = 119;
+const PS_AVANCE_DOCUMENTO = 120;
+const PS_AVANCE_VIDEO = 121;
+
 /**
  * Credenciales de la API (correo, session, _token1, _token2).
  * Se definen en js/seguimiento/credenciales.js, archivo excluido del
@@ -68,12 +73,21 @@ function enviarJsonSeguimiento(url, cuerpo) {
     // y el iframe del visor se destruya.
     keepalive: true,
   })
-    .then((respuesta) => {
-      if (!respuesta.ok) {
-        console.error('Seguimiento: la API respondió', respuesta.status, url);
-      }
-      return respuesta.ok;
-    })
+    .then((respuesta) =>
+      // La API puede rechazar los datos (p. ej. validar_datos_seguimiento)
+      // respondiendo HTTP 200: se muestra en consola el cuerpo de la respuesta.
+      respuesta.text().then((texto) => {
+        let contenido = texto;
+        try {
+          contenido = JSON.parse(texto);
+        } catch (e) {
+          // No es JSON: se muestra el texto tal cual.
+        }
+        const registrar = respuesta.ok ? console.log : console.error;
+        registrar('Seguimiento: respuesta de la API (ps ' + cuerpo.ps + ', HTTP ' + respuesta.status + '):', contenido);
+        return respuesta.ok;
+      })
+    )
     .catch((error) => {
       console.error('Seguimiento: error al enviar a la API.', url, error);
       return false;
@@ -108,7 +122,7 @@ function iniciarSeguimientoRecurso({ idSesion, idCurso, idRecurso } = {}) {
     id_sesion: String(idSesion),
     id_curso: String(idCurso),
     id_recurso: String(idRecurso),
-    ps: 119,
+    ps: PS_INICIO_SESION,
     finalizada: '0',
     ...credencialesSeguimiento(),
   });
@@ -124,6 +138,7 @@ function iniciarSeguimientoRecurso({ idSesion, idCurso, idRecurso } = {}) {
  * (o de avance.id_curso / avance.id_recurso si se pasan).
  * @param {object} avance  datos del avance (se envían tal cual junto al id_sesion, id_curso e id_recurso)
  * @param {boolean} [avance.finalizada]
+ * @param {number} [avance.ps]  código de avance de la API (por defecto el del documento, 120)
  * @returns {Promise<boolean|null>}
  */
 function guardarAvanceRecurso(idSesion, avance = {}) {
@@ -138,14 +153,17 @@ function guardarAvanceRecurso(idSesion, avance = {}) {
     console.warn('Seguimiento: no se guarda el avance, faltan datos de la sesión', idSesion, faltantes.join(', '));
     return Promise.resolve(null);
   }
+  // `ps` indica a la API dónde guardar el avance:
+  // 120 = documento (preferencias_seguimientoPDF), 121 = video (preferencias_seguimientoVideo).
+  const { ps = PS_AVANCE_DOCUMENTO, ...datosAvance } = avance;
   const cuerpo = {
-    ...avance,
+    ...datosAvance,
     id_sesion: String(idSesion),
     id_curso: String(idCurso),
     id_recurso: String(idRecurso),
     finalizada: avance.finalizada ? '1' : '0',
     ...credencialesSeguimiento(),
-    ps: 120,
+    ps,
   };
 
   return inicio.then(() => enviarJsonSeguimiento(API_URL_SEGUIMIENTO, cuerpo));

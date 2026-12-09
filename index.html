@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Mi red de protección: aprende cómo te protege la seguridad social en cada etapa de la vida.">
-  <title>Mi red de protección | Derecho de la seguridad social</title>
+  <title>Derecho de la seguridad social</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,13 +19,6 @@
 <body>
   <!-- Íconos SVG reutilizables (se referencian con <use href="#icon-...">) -->
   <svg xmlns="http://www.w3.org/2000/svg" class="d-none" aria-hidden="true">
-    <symbol id="icon-logo" viewBox="0 0 64 40">
-      <circle cx="32" cy="7" r="6" fill="currentColor"/>
-      <circle cx="18" cy="13" r="5" fill="currentColor"/>
-      <circle cx="46" cy="13" r="5" fill="currentColor"/>
-      <path d="M22 26c3-6 17-6 20 0l-4 5H26z" fill="currentColor"/>
-      <path d="M3 18c6 9 14 15 29 15s23-6 29-15c-2 12-13 21-29 21S5 30 3 18z" fill="#fff"/>
-    </symbol>
     <symbol id="icon-text-increase" viewBox="0 0 24 24">
       <path d="M3 19 8.5 5h1L15 19m-9.8-4.5h7.6M17 4v6m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
@@ -45,10 +38,6 @@
     <symbol id="icon-document" viewBox="0 0 24 24">
       <path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
       <path d="M9.5 11h6m-6 3h6m-6 3h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="icon-podcast" viewBox="0 0 24 24">
-      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/>
-      <path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
     </symbol>
     <symbol id="icon-multimedia" viewBox="0 0 24 24">
       <path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -127,11 +116,11 @@
   <header class="site-header">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
       <a class="brand d-flex align-items-center gap-3 text-decoration-none" href="#">
-        <svg class="brand__logo" aria-hidden="true"><use href="#icon-logo"/></svg>
-        <span>
+        <img class="brand__logo" src="assets/img/logo-light.png" alt="UNAB Digital" width="150" height="64">
+        <!-- <span>
           <span class="brand__name d-block">Mi red de protección</span>
           <span class="brand__subtitle d-block">Derecho de la seguridad social</span>
-        </span>
+        </span> -->
       </a>
       <div class="d-flex gap-2" role="group" aria-label="Preferencias de visualización">
         <button type="button" class="btn-tool" data-action="font-increase" aria-label="Aumentar tamaño del texto" title="Aumentar texto">
@@ -151,8 +140,8 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__art" aria-hidden="true"></div>
       <div class="container hero__content">
-        <h1 id="hero-title" class="hero__title">Mi red de protección</h1>
-        <p class="hero__lead">Aprende cómo te protege la seguridad social en cada etapa de la vida.</p>
+        <h1 id="hero-title" class="hero__title">Derecho de la seguridad social</h1>
+        <!-- <p class="hero__lead">Aprende cómo te protege la seguridad social en cada etapa de la vida.</p> -->
 
         <div class="overall-progress">
           <span id="overall-progress-label" class="overall-progress__label">Tu progreso general</span>
@@ -279,8 +268,9 @@
   <script src="js/seguimiento/credenciales.js" defer></script>
   <script src="js/seguimiento/manager.js" defer></script>
   <script src="js/seguimiento/documento.js" defer></script>
+  <!-- SDK de Vimeo: sin él no hay seguimiento del video (window.Vimeo) -->
+  <script src="https://player.vimeo.com/api/player.js" defer></script>
   <script src="js/seguimiento/player.js" defer></script>
-  <script src="js/seguimiento/api_vimeo.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>

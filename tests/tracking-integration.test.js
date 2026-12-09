@@ -80,7 +80,6 @@ describe('trackingAdapter', () => {
     const result = MiRed.trackingAdapter.applyCompletedTopicIds([
       'tema-1', // video
       'tema-1', // documento
-      'tema-1', // pódcast
       'tema-1', // multimedia
     ]);
     assert.equal(result.percentage, 14);

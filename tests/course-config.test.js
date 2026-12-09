@@ -37,9 +37,9 @@ describe('course-config', () => {
     });
   });
 
-  test('cada tema define los 4 formatos', () => {
+  test('cada tema define los 3 formatos', () => {
     const keys = plain(resourceTypes.map((type) => type.key));
-    assert.deepEqual(keys, ['video', 'document', 'podcast', 'multimedia']);
+    assert.deepEqual(keys, ['video', 'document', 'multimedia']);
     topics.forEach((topic) => {
       assert.deepEqual(Object.keys(topic.resources).sort(), [...keys].sort(), topic.id);
     });
@@ -54,9 +54,9 @@ describe('course-config', () => {
     });
   });
 
-  test('las URL de video y pódcast configuradas son de YouTube o Vimeo', () => {
+  test('las URL de video configuradas son de YouTube o Vimeo', () => {
     topics.forEach((topic) => {
-      ['video', 'podcast'].forEach((key) => {
+      ['video'].forEach((key) => {
         const url = topic.resources[key].url;
         if (!url) return;
         assert.ok(

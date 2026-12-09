@@ -1,8 +1,8 @@
 # Validación W3C y accesibilidad (WCAG 2.2 AA)
 
 Alcance: la plantilla (`index.html`, `css/`, `js/`) y el **contenedor** que muestra los recursos
-(visor modal, iframes y reproductor de audio). El contenido de los recursos (videos, PDF,
-pódcast y paquetes multimedia) es responsabilidad del equipo de contenidos; ver la última sección.
+(visor modal, iframes y reproductor de audio). El contenido de los recursos (videos, documentos
+HTML y paquetes multimedia) es responsabilidad del equipo de contenidos; ver la última sección.
 
 ## Validación de código W3C
 
@@ -62,7 +62,6 @@ El visor garantiza, para cualquier recurso que se cargue:
 Para que el curso completo cumpla WCAG 2.2 AA, cada recurso debe cumplir por su cuenta:
 
 - **Video:** subtítulos sincronizados (1.2.2) y audiodescripción o alternativa (1.2.5).
-- **Pódcast:** transcripción en texto (1.2.1).
 - **PDF:** documento etiquetado, con orden de lectura, idioma y textos alternativos (PDF/UA).
 - **Actividad interactiva:** el paquete debe cumplir WCAG 2.2 AA por sí mismo (teclado, foco,
   contraste, nombres accesibles) y declarar `lang="es"`.
