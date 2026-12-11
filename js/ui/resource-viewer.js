@@ -69,25 +69,44 @@
   let activeSessionId = null;
   /** Id del curso que envía el LMS (ventana padre) por postMessage. */
   let courseId = 2;
+  /** Id de la persona que envía el LMS por postMessage (sin él no hay seguimiento). */
+  let userId = 74;
+  /** Avisos hacia app.js: cierre del visor y llegada de datos del LMS. */
+  let callbacks = { onClose: null, onLmsDataChange: null };
 
-  /** Recibe el id del curso que envía el LMS: { tipo: 'ID_CURSO', idCurso }. */
+  /**
+   * Recibe los datos que envía el LMS:
+   *   { tipo: 'ID_CURSO', idCurso, idUsuario }   (idUsuario puede venir aquí)
+   *   { tipo: 'ID_USUARIO', idUsuario }
+   */
   function handleLmsMessage(event) {
     if (event.source !== window.parent) return;
     const allowed =
       event.origin === window.location.origin || (config.lmsOrigins ?? []).includes(event.origin);
     if (!allowed) return;
-    if (event.data?.tipo === 'ID_CURSO' && event.data.idCurso != null) {
-      courseId = String(event.data.idCurso);
+    const data = event.data;
+    if (data?.tipo !== 'ID_CURSO' && data?.tipo !== 'ID_USUARIO') return;
+
+    let changed = false;
+    if (data.tipo === 'ID_CURSO' && data.idCurso != null && String(data.idCurso) !== String(courseId)) {
+      courseId = String(data.idCurso);
+      changed = true;
     }
+    if (data.idUsuario != null && data.idUsuario !== '' && String(data.idUsuario) !== userId) {
+      userId = String(data.idUsuario);
+      changed = true;
+    }
+    if (changed) callbacks.onLmsDataChange?.({ courseId, userId });
   }
 
-  /** Si la página está embebida en el LMS, le pide el id del curso. */
-  function requestCourseId() {
+  /** Si la página está embebida en el LMS, le pide el id del curso y el de la persona. */
+  function requestLmsData() {
     if (window.parent === window) return;
     const origins = config.lmsOrigins ?? [];
     // Sin orígenes configurados no se sabe a quién enviar: se espera el mensaje del LMS.
     origins.forEach((origin) => {
       window.parent.postMessage({ tipo: 'SOLICITAR_ID_CURSO' }, origin);
+      window.parent.postMessage({ tipo: 'SOLICITAR_ID_USUARIO' }, origin);
     });
   }
 
@@ -214,6 +233,7 @@
           topicId: activeTopic.id,
           idSesion: activeSessionId,
           recurso: resourceKey,
+          idUsuario: userId,
           idCurso: courseId,
           idRecurso: resource.id ?? null,
         });
@@ -229,6 +249,7 @@
         if (sessionId !== activeSessionId) return;
         seguimiento_documento_html(frame, {
           idSesion: sessionId,
+          idUsuario: userId,
           idCurso: courseId,
           idRecurso: resource.id ?? null,
         });
@@ -281,8 +302,17 @@
    * @param {HTMLElement} options.modalElement
    * @param {typeof MiRed.courseConfig} options.courseConfig
    */
-  function initResourceViewer({ modalElement, courseConfig }) {
+  /**
+   * @param {object} options
+   * @param {HTMLElement} options.modalElement
+   * @param {object} options.courseConfig
+   * @param {() => void} [options.onClose]  al cerrar el visor (tras guardar el avance final)
+   * @param {(data: {courseId: string, userId: string|null}) => void} [options.onLmsDataChange]
+   *        cuando el LMS envía otro id de curso o de persona
+   */
+  function initResourceViewer({ modalElement, courseConfig, onClose, onLmsDataChange }) {
     config = courseConfig;
+    callbacks = { onClose: onClose ?? null, onLmsDataChange: onLmsDataChange ?? null };
     modal = bootstrap.Modal.getOrCreateInstance(modalElement);
     elements = {
       eyebrow: modalElement.querySelector('[data-viewer-eyebrow]'),
@@ -299,7 +329,7 @@
     elements.tabs.addEventListener('keydown', handleTabKeydown);
 
     window.addEventListener('message', handleLmsMessage);
-    requestCourseId();
+    requestLmsData();
 
     // Antes de ocultar: el iframe aún existe y se guarda el avance final.
     modalElement.addEventListener('hide.bs.modal', stopDocumentTracking);
@@ -312,6 +342,7 @@
       activeTopic = null;
       if (returnFocusTo?.isConnected) returnFocusTo.focus();
       returnFocusTo = null;
+      callbacks.onClose?.();
     });
   }
 
@@ -332,5 +363,21 @@
     modal.show();
   }
 
-  MiRed.resourceViewer = Object.freeze({ initResourceViewer, openResource, toVideoEmbedUrl });
+  /** Id del curso actual (el que envió el LMS o el valor por defecto). */
+  function getCourseId() {
+    return courseId;
+  }
+
+  /** Id de la persona que envió el LMS (null mientras no llegue). */
+  function getUserId() {
+    return userId;
+  }
+
+  MiRed.resourceViewer = Object.freeze({
+    initResourceViewer,
+    openResource,
+    toVideoEmbedUrl,
+    getCourseId,
+    getUserId,
+  });
 })((window.MiRed = window.MiRed || {}));

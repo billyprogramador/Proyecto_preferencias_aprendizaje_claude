@@ -1715,9 +1715,6 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   <nav class="drawer-nav" aria-labelledby="drawer-title" aria-describedby="prog-text">
     <ol class="slide-list" id="slide-list"></ol>
   </nav>
-  <div class="drawer-foot">
-    <button type="button" class="reset-btn" id="reset-progress">Borrar el avance guardado</button>
-  </div>
 </div>
 <!-- ===================== VENTANAS «VER MÁS» Y DE VIDEO =====================
      Una por botón [data-pop]. Van FUERA del reproductor (el reproductor queda inerte mientras están abiertas).
@@ -1837,7 +1834,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   drawer.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { e.preventDefault(); closeDrawer(true); return; }
     if (e.key === "Tab") { /* mantiene el foco dentro del menú */
-      var f = [closeBtn].concat(items, [document.getElementById("reset-progress")]), first = f[0], last = f[f.length - 1];
+      var f = [closeBtn].concat(items), first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
@@ -2284,17 +2281,6 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   Object.keys(prog.tabs).forEach(function (sid) {
     (prog.tabs[sid] || []).forEach(function (id) { var t = document.getElementById(id); if (t) markTabUI(t); });
   });
-  var resetBtn = document.getElementById("reset-progress");
-  resetBtn.addEventListener("click", function () {
-    prog = { seen: {}, tabs: {}, last: current };
-    Array.prototype.forEach.call(document.querySelectorAll("[role=tab].seen, [data-pop].seen"), function (t) {
-      t.classList.remove("seen"); var s2 = t.querySelector(".sr-only"); if (s2) t.removeChild(s2);
-    });
-    markSlide(current);
-    renderProgress();
-    document.getElementById("prog-text").textContent = "Se borró el avance guardado. " + document.getElementById("prog-text").textContent + ".";
-  });
-
   /* ---------- Pantalla de inicio: SIEMPRE al cargar ----------
      El clic en «Iniciar» / «Continuar» es el gesto que habilita el audio: así el título nunca
      intenta sonar al cargar la página (aunque la lectura automática esté guardada).

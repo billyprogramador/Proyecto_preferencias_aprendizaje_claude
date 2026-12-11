@@ -28,7 +28,8 @@
 
     button.dataset.resourceKey = resourceType.key;
     button.classList.add(`resource-button--${resourceType.key}`);
-    button.setAttribute('aria-label', `${resourceType.label}: ${formatEyebrow(topic)}`);
+    button.dataset.baseLabel = `${resourceType.label}: ${formatEyebrow(topic)}`;
+    button.setAttribute('aria-label', button.dataset.baseLabel);
     item.querySelector('[data-resource-icon]').setAttribute('href', `#${resourceType.icon}`);
     item.querySelector('[data-resource-label]').textContent = resourceType.label;
     return item;
@@ -130,5 +131,39 @@
     });
   }
 
-  MiRed.topicCards = Object.freeze({ renderTopicCards, applyTopicStates });
+  /**
+   * Muestra el avance de cada recurso bajo su botón. Es solo una guía para saber
+   * qué formato está más cerca de completarse; no cambia el estado del tema.
+   * Los recursos que no aparecen en `progress` quedan sin indicador.
+   * @param {Record<string, Record<string, {percentage: number, completed: boolean}>>} progress
+   */
+  function applyResourceProgress(progress) {
+    if (!listElement) return;
+
+    listElement.querySelectorAll('.topic-card').forEach((card) => {
+      const topicProgress = progress?.[card.dataset.topicId] ?? {};
+      card.querySelectorAll('[data-resource-button]').forEach((button) => {
+        const info = topicProgress[button.dataset.resourceKey];
+        const indicator = button.querySelector('[data-resource-progress]');
+        const hasProgress = Boolean(info) && (info.percentage > 0 || info.completed);
+
+        indicator.hidden = !hasProgress;
+        button.classList.toggle('resource-button--completed', Boolean(info?.completed));
+        if (!hasProgress) {
+          button.setAttribute('aria-label', button.dataset.baseLabel);
+          return;
+        }
+        button.querySelector('[data-resource-fill]').style.width = `${info.percentage}%`;
+        button.querySelector('[data-resource-percent]').textContent = info.completed
+          ? '✓ 100 %'
+          : `${info.percentage} %`;
+        button.setAttribute(
+          'aria-label',
+          `${button.dataset.baseLabel}, ${info.completed ? 'completado' : `avance ${info.percentage} %`}`
+        );
+      });
+    });
+  }
+
+  MiRed.topicCards = Object.freeze({ renderTopicCards, applyTopicStates, applyResourceProgress });
 })((window.MiRed = window.MiRed || {}));

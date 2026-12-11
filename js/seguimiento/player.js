@@ -2,7 +2,7 @@
  * Seguimiento del reproductor de video de Vimeo (Vimeo Player SDK).
  *
  * - seguimiento_reproductor_video(idIframe, contexto): inicia el seguimiento.
- *   `contexto`: { topicId, idSesion, recurso, idCurso, idRecurso }, donde
+ *   `contexto`: { topicId, idSesion, recurso, idUsuario, idCurso, idRecurso }, donde
  *   `recurso` es la clave del recurso ('video').
  * - detener_seguimiento_video(): guarda el avance final (finalizada = 1)
  *   y libera el reproductor y sus listeners.
@@ -94,6 +94,7 @@ function seguimiento_reproductor_video(idIframe, contexto = {}) {
   if (apiDisponible) {
     iniciarSeguimientoRecurso({
       idSesion: contexto.idSesion,
+      idUsuario: contexto.idUsuario,
       idCurso: contexto.idCurso,
       idRecurso: contexto.idRecurso,
     });

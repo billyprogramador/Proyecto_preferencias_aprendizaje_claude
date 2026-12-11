@@ -17,8 +17,8 @@ const { topics, resourceTypes } = courseConfig;
 const indexHtml = fs.readFileSync(path.join(PROJECT_ROOT, 'index.html'), 'utf8');
 
 describe('course-config', () => {
-  test('publica exactamente 7 temas numerados del 1 al 7', () => {
-    assert.equal(topics.length, 7);
+  test('publica exactamente 5 temas numerados del 1 al 5', () => {
+    assert.equal(topics.length, 5);
     topics.forEach((topic, index) => {
       assert.equal(topic.number, index + 1);
       assert.equal(topic.id, `tema-${index + 1}`);

@@ -1,9 +1,9 @@
 /**
  * Punto de integración con la API externa de seguimiento.
  *
- * La URL, la autenticación y la estructura de la respuesta de la API aún no
- * están definidas, por eso aquí NO se hace ninguna petición ni se asume un
- * formato. Esta capa solo se encarga de:
+ * Esta capa no hace peticiones por sí misma: la consulta a la API (ps 122)
+ * se le pasa como función (consultarSeguimientoCurso, en
+ * js/seguimiento/manager.js). Se encarga de:
  *   1. Recibir la respuesta ya obtenida.
  *   2. Traducirla a una lista de identificadores de temas completados
  *      mediante una función de extracción que se escribirá cuando se conozca
@@ -47,8 +47,155 @@
     return applyCompletedTopicIds(extractCompletedTopicIds(response));
   }
 
+  /** Campo de la respuesta de la API (ps 122) con los recursos completados. */
+  const COMPLETED_RESOURCES_KEY = 'recursos_completados';
+
+  /**
+   * Busca el campo `recursos_completados` en la respuesta, esté en la raíz o
+   * dentro del objeto de datos que arme seg_respuesta (p. ej. { data: {...} }).
+   * @returns {unknown[] | null} null si la respuesta no lo trae
+   */
+  function findCompletedResources(response) {
+    return findArrayByKey(response, COMPLETED_RESOURCES_KEY);
+  }
+
+  /**
+   * Traduce la respuesta de la consulta (ps 122) a los temas completados.
+   * Un tema está completado si se completó al menos uno de sus recursos
+   * indicados en `completionResources` (p. ej. video o documento).
+   *
+   * @param {unknown} response  { ..., recursos_completados: [1, 6] } o [{ id_recurso: 1 }, ...]
+   * @param {ReadonlyArray<{id: string, resources: object}>} topics
+   * @param {ReadonlyArray<string>} completionResources  claves de recurso que completan el tema
+   * @returns {string[] | null} null si la respuesta no trae el campo (no se toca el progreso)
+   */
+  function extractCompletedTopicIds(response, topics, completionResources) {
+    const items = findCompletedResources(response);
+    if (!items) return null;
+
+    const completedResourceIds = new Set(
+      items
+        .map((item) => (item && typeof item === 'object' ? item.id_recurso : item))
+        .filter((id) => id !== null && id !== undefined && id !== '')
+        .map(String)
+    );
+
+    return topics
+      .filter((topic) =>
+        completionResources.some((key) => {
+          const id = topic.resources?.[key]?.id;
+          return id !== null && id !== undefined && completedResourceIds.has(String(id));
+        })
+      )
+      .map((topic) => topic.id);
+  }
+
+  /** Campo de la respuesta de la API (ps 122) con el avance de cada recurso. */
+  const RESOURCES_KEY = 'recursos';
+
+  function findArrayByKey(response, key, depth = 0) {
+    if (!response || typeof response !== 'object' || depth > 3) return null;
+    if (Array.isArray(response[key])) return response[key];
+    for (const value of Object.values(response)) {
+      const found = findArrayByKey(value, key, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /**
+   * Traduce el avance de cada recurso (ps 122, campo `recursos`) al formato de
+   * las tarjetas. Es solo una guía: el tema se completa con cualquiera de sus
+   * recursos, los porcentajes no se suman.
+   *
+   * @param {unknown} response  { ..., recursos: [{ id_recurso: 6, porcentaje: 15, completado: 0 }, ...] }
+   * @param {ReadonlyArray<{id: string, resources: object}>} topics
+   * @returns {Record<string, Record<string, {percentage: number, completed: boolean}>> | null}
+   *          { 'tema-1': { document: { percentage: 15, completed: false } } };
+   *          null si la respuesta no trae el campo
+   */
+  function extractResourceProgress(response, topics) {
+    const items = findArrayByKey(response, RESOURCES_KEY);
+    if (!items) return null;
+
+    // Si llegan varias filas de un mismo recurso, se queda el mayor avance.
+    const byResourceId = new Map();
+    items.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      const id = item.id_recurso;
+      if (id === null || id === undefined || id === '') return;
+      const raw = Number(item.porcentaje);
+      const percentage = Number.isFinite(raw) ? Math.min(100, Math.max(0, Math.round(raw))) : 0;
+      const completed = Number(item.completado) === 1 || item.completado === true;
+      const previous = byResourceId.get(String(id));
+      byResourceId.set(String(id), {
+        percentage: Math.max(percentage, previous?.percentage ?? 0),
+        completed: completed || Boolean(previous?.completed),
+      });
+    });
+
+    const progress = {};
+    topics.forEach((topic) => {
+      Object.entries(topic.resources ?? {}).forEach(([key, resource]) => {
+        const id = resource?.id;
+        if (id === null || id === undefined) return;
+        const found = byResourceId.get(String(id));
+        if (!found) return;
+        progress[topic.id] = progress[topic.id] ?? {};
+        progress[topic.id][key] = {
+          // Un recurso completado se muestra al 100 % aunque su porcentaje sea menor (p. ej. multimedia al 90 %).
+          percentage: found.completed ? 100 : found.percentage,
+          completed: found.completed,
+        };
+      });
+    });
+    return progress;
+  }
+
+  /** Evita que una consulta antigua pise el resultado de una más reciente. */
+  let lastSyncId = 0;
+
+  /**
+   * Consulta el seguimiento en la API y actualiza el progreso del curso.
+   * Si la consulta falla o no trae los datos, el progreso actual se conserva.
+   *
+   * @param {object} options
+   * @param {string|number} options.courseId
+   * @param {string|number|null} [options.userId]  id de la persona en el LMS
+   * @param {{ topics: ReadonlyArray<object>, completionResources: ReadonlyArray<string> }} options.courseConfig
+   * @param {(courseId: string|number, userId: string|number|null) => Promise<unknown>} options.consult  consulta a la API
+   * @param {(progress: ReturnType<typeof extractResourceProgress>) => void} [options.onResourceProgress]
+   *        recibe el avance de cada recurso, si la respuesta lo trae
+   * @returns {Promise<{ completedTopicIds: string[], percentage: number } | null>}
+   */
+  function syncCourseProgress({ courseId, userId = null, courseConfig, consult, onResourceProgress }) {
+    if (typeof consult !== 'function') return Promise.resolve(null);
+    const syncId = ++lastSyncId;
+
+    return Promise.resolve(consult(courseId, userId))
+      .catch(() => null)
+      .then((response) => {
+        if (syncId !== lastSyncId || response === null || response === undefined) return null;
+        const resourceProgress = extractResourceProgress(response, courseConfig.topics);
+        if (resourceProgress && typeof onResourceProgress === 'function') onResourceProgress(resourceProgress);
+        const topicIds = extractCompletedTopicIds(
+          response,
+          courseConfig.topics,
+          courseConfig.completionResources ?? []
+        );
+        if (!topicIds) {
+          console.warn('Seguimiento: la consulta no trae "recursos_completados"; no se actualiza el progreso.', response);
+          return null;
+        }
+        return applyCompletedTopicIds(topicIds);
+      });
+  }
+
   MiRed.trackingAdapter = Object.freeze({
     applyCompletedTopicIds,
     processTrackingResponse,
+    extractCompletedTopicIds,
+    extractResourceProgress,
+    syncCourseProgress,
   });
 })((window.MiRed = window.MiRed || {}));

@@ -248,6 +248,11 @@
       <button type="button" class="resource-button" data-resource-button>
         <span class="resource-button__icon"><svg aria-hidden="true"><use data-resource-icon/></svg></span>
         <span class="resource-button__label" data-resource-label></span>
+        <!-- Avance del recurso (ps 122): solo una guía, el tema se completa con cualquiera de los formatos -->
+        <span class="resource-button__progress" data-resource-progress hidden aria-hidden="true">
+          <span class="resource-button__bar"><span class="resource-button__fill" data-resource-fill></span></span>
+          <span class="resource-button__percent" data-resource-percent></span>
+        </span>
       </button>
     </li>
   </template>

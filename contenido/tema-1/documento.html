@@ -678,99 +678,27 @@ if(synth&&'SpeechSynthesisUtterance' in window){
 }
 
 {
+  /* La barra de "Avance de lectura" y el ✓ de cada sección los actualiza el
+     seguimiento de la plantilla (js/seguimiento/documento.js): una sección
+     queda vista cuando todos sus párrafos pasaron por la pantalla. Aquí solo
+     se reserva el espacio de la barra fija. */
   const progressBar=document.querySelector('.reading-progress');
-  const value=document.querySelector('#reading-meter');
-  const displayed=document.querySelector('#reading-percent');
-  const progressKey='paradigmas-landing-progreso-v1';
-  const sections=[...document.querySelectorAll('.curriculum > details.topic:not(.index)')];
-  const chunks=[];
-  let total=0;
-  for(const topic of sections){
-    const elements=topic.querySelectorAll('.topic-content p:not(.callout-label), .topic-content li');
-    for(const node of elements){
-      const words=node.textContent.trim().split(/\s+/).length;
-      const units=Math.max(1,Math.ceil(words/62));
-      chunks.push({node,topic,subtopic:node.closest('.case'),start:total,units});
-      total+=units;
-    }
-  }
-  const visited=new Set();
-  try{
-    const saved=JSON.parse(localStorage.getItem(progressKey)||'null');
-    if(saved?.total===total&&Array.isArray(saved.items)){
-      for(const item of saved.items)if(Number.isInteger(item)&&item>=0&&item<total)visited.add(item);
-    }
-  }catch{}
-  function display(){
-    const percentage=visited.size&&total?Math.max(1,Math.floor(100*visited.size/total)):0;
-    value.value=percentage;
-    displayed.textContent=percentage+'%';
-  }
   function size(){
     const height=Math.ceil(progressBar.getBoundingClientRect().height);
     document.documentElement.style.setProperty('--progress-height',height+'px');
   }
-  function check(){
-    scheduled=false;
-    const top=Math.max(0,document.querySelector('.site-head').getBoundingClientRect().bottom);
-    const bottom=Math.min(window.innerHeight,progressBar.getBoundingClientRect().top);
-    const previous=visited.size;
-    for(const {node,topic,subtopic,start,units} of chunks){
-      if(!topic.open||(subtopic&&!subtopic.open))continue;
-      const rect=node.getBoundingClientRect();
-      if(rect.height<=0||rect.bottom<=top||rect.top>=bottom)continue;
-      for(let i=0;i<units;i++){
-        const point=rect.top+rect.height*(i+.5)/units;
-        if(point>=top&&point<bottom)visited.add(start+i);
-      }
-    }
-    if(visited.size===previous)return;
-    display();
-    try{localStorage.setItem(progressKey,JSON.stringify({total,items:[...visited]}));}catch{}
-  }
-  let scheduled=false;
-  function schedule(){
-    if(scheduled)return;
-    scheduled=true;
-    requestAnimationFrame(check);
-  }
-  display();size();schedule();
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',()=>{size();schedule();},{passive:true});
-  document.addEventListener('toggle',schedule,true);
-  document.addEventListener('change',schedule,true);
-  document.addEventListener('load',schedule,true);
-  if('ResizeObserver' in window){
-    const observer=new ResizeObserver(()=>{size();schedule();});
-    observer.observe(progressBar);
-    observer.observe(document.querySelector('.site-head'));
-  }
+  size();
+  window.addEventListener('resize',size,{passive:true});
+  if('ResizeObserver' in window)new ResizeObserver(size).observe(progressBar);
 }
 
 
 {
-  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const sparks=[[-22,-14,0],[-10,-22,36],[4,-20,74],[9,-8,48],[-23,8,102]];
-  const key='paradigmas-landing-temas-vistos-v1';
+  /* Al abrir una sección: se cierran las demás y se lleva a la vista. */
   const sections=[...document.querySelectorAll('details.topic[id],details.case[id]')];
-  const knownIds=new Set(sections.map(section=>section.id));
-  const seen=new Set();
-  try{
-    const saved=JSON.parse(localStorage.getItem(key)||'[]');
-    if(Array.isArray(saved))for(const id of saved)if(knownIds.has(id))seen.add(id);
-  }catch{}
-  function mark(section,summary){
-    section.dataset.visto='true';
-    const status=document.createElement('span');
-    status.className='sr-only';
-    status.textContent=' · Visto';
-    (summary.querySelector('.title-text, h4')||summary).append(status);
-  }
   for(const accordion of sections){
     const summary=accordion.querySelector(':scope > summary');
-    const icon=summary.querySelector('.toggle-sign');
-    if(!icon)continue;
-    if(seen.has(accordion.id))mark(accordion,summary);
+    if(!summary.querySelector('.toggle-sign'))continue;
     summary.addEventListener('click',()=>{
       if(accordion.open)return;
       requestAnimationFrame(()=>{
@@ -779,24 +707,6 @@ if(synth&&'SpeechSynthesisUtterance' in window){
         const rect=summary.getBoundingClientRect();
         const headerBottom=document.querySelector('.site-head').getBoundingClientRect().bottom;
         if(rect.top < headerBottom||rect.bottom>window.innerHeight)summary.scrollIntoView({block:'start'});
-        if(seen.has(accordion.id))return;
-        seen.add(accordion.id);
-        mark(accordion,summary);
-        try{localStorage.setItem(key,JSON.stringify([...seen]));}catch{}
-        if(motion.matches)return;
-        const group=document.createElement('span');
-        group.className='check-stars';
-        group.setAttribute('aria-hidden','true');
-        for(const [x,y,delay] of sparks){
-          const star=document.createElement('span');
-          star.textContent='✦';
-          star.style.setProperty('--x',x+'px');
-          star.style.setProperty('--y',y+'px');
-          star.style.setProperty('--d',delay+'ms');
-          group.append(star);
-        }
-        icon.append(group);
-        window.setTimeout(()=>group.remove(),640);
       });
     });
   }

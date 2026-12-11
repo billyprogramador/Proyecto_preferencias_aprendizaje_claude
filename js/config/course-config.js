@@ -100,28 +100,10 @@
       number: 5,
       // id_recurso en la API (ejemplo: reemplazar por los ids reales).
       resourceIds: { video: 17, document: 18, multimedia: 20 },
-      title: 'El Subsistema de Salud',
+      title: 'Subsistema de riesgos laborales',
       description: 'Descripción pendiente del tema 5.',
       durationMinutes: 20,
       icon: 'topic-briefcase',
-    }),
-    defineTopic({
-      number: 6,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 21, document: 22, multimedia: 24 },
-      title: 'Título del tema 6',
-      description: 'Descripción pendiente del tema 6.',
-      durationMinutes: 20,
-      icon: 'topic-health',
-    }),
-    defineTopic({
-      number: 7,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 25, document: 26, multimedia: 28 },
-      title: 'Título del tema 7',
-      description: 'Descripción pendiente del tema 7.',
-      durationMinutes: 20,
-      icon: 'topic-scale',
     }),
   ]);
 
@@ -135,6 +117,12 @@
      * Ejemplo: ['https://campus.unab.edu.co']
      */
     lmsOrigins: Object.freeze([]),
+    /**
+     * Recursos que completan un tema según la consulta del seguimiento (ps 122):
+     * basta con completar UNO de ellos (video visto o documento leído completo).
+     * El multimedia aún no envía seguimiento, por eso no se incluye.
+     */
+    completionResources: Object.freeze(['video', 'document']),
     lockedMessage: 'Se activa al terminar la unidad anterior.',
     statusLabels: Object.freeze({ pending: 'Pendiente', completed: 'Completado' }),
     resourceTypes: RESOURCE_TYPES,

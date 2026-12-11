@@ -418,6 +418,43 @@ main {
 .resource-button--multimedia,
 .resource-tab--multimedia { --res-color: var(--res-multimedia); }
 
+/* Avance de cada recurso (guía): barra corta y porcentaje bajo la etiqueta */
+.resource-button__progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  width: 100%;
+}
+
+.resource-button__progress[hidden] {
+  display: none;
+}
+
+.resource-button__bar {
+  display: block;
+  width: min(100%, 3.5rem);
+  height: 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 25%, transparent);
+  overflow: hidden;
+  /* Contorno visible en modo de alto contraste */
+  outline: 1px solid transparent;
+}
+
+.resource-button__fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--res-color, var(--brand-blue));
+}
+
+.resource-button__percent {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
 .resource-button:disabled {
   color: var(--text-muted);
   cursor: not-allowed;
