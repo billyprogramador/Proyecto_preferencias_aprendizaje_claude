@@ -595,6 +595,40 @@ main {
   color: var(--text-body);
 }
 
+/* Visor a pantalla completa: cada recurso ocupa todo el alto que queda
+   bajo la cabecera y las pestañas (con un mínimo para pantallas bajas). */
+#resource-viewer .modal-header {
+  padding: 0.6rem 1.25rem;
+}
+
+#resource-viewer .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.75rem 1.25rem 1rem;
+}
+
+.resource-stage {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.resource-frame--fill {
+  flex: 1 1 auto;
+  min-height: 18rem;
+}
+
+.resource-frame--fill iframe {
+  height: 100%;
+}
+
+.resource-stage > .btn-resource-link {
+  align-self: flex-start;
+  margin-top: 0.6rem;
+}
+
 .resource-tabs {
   gap: 0.5rem;
 }
@@ -663,13 +697,98 @@ main {
   border: 0;
 }
 
-.resource-frame--document {
-  height: min(72vh, 52rem);
-  background: #f4f6f8;
+/* Video por partes: paginación bajo el reproductor (solo con más de una parte) */
+.video-parts {
+  margin-top: 0.75rem;
 }
 
-.resource-frame--document iframe {
-  height: 100%;
+.video-parts__status {
+  margin: 0 0 0.5rem;
+  color: var(--text-body);
+  font-weight: 600;
+  text-align: center;
+}
+
+.video-parts__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.video-parts__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-parts__item {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--card-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.video-parts__item:hover {
+  background: var(--note-bg);
+}
+
+/* Parte completada: borde y fondo verdes además del ✓ (no depende solo del color) */
+.video-parts__item.is-completed {
+  border-color: #1f7a4d;
+  background: #e3f4ea;
+  color: #14532d;
+}
+
+.video-parts__item.is-current {
+  border-color: var(--res-video);
+  background: var(--res-video);
+  color: #fff;
+}
+
+.video-parts__item.is-current.is-completed {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1f7a4d;
+}
+
+[data-bs-theme='dark'] .video-parts__item.is-completed:not(.is-current) {
+  background: #16402b;
+  color: #d8f3e3;
+  border-color: #3fae74;
+}
+
+.video-parts__check {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.55rem;
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #1f7a4d;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.video-parts__check[hidden] {
+  display: none;
+}
+
+.resource-frame--document {
+  background: #f4f6f8;
 }
 
 .resource-empty {
@@ -708,7 +827,6 @@ main {
   .topic-card__title { font-size: 1.2rem; }
   .resource-button { font-size: 0.8rem; }
 
-  .resource-frame--document { height: 65vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

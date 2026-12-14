@@ -19,7 +19,11 @@
       courseConfig,
       consult: typeof consultarSeguimientoCurso === 'function' ? consultarSeguimientoCurso : null,
       // Avance de cada recurso: solo como guía en la tarjeta (no se suma al del tema).
-      onResourceProgress: topicCards.applyResourceProgress,
+      // y partes ya completadas de cada video (✓ en su paginación al abrirlo).
+      onResourceProgress: (progress) => {
+        topicCards.applyResourceProgress(progress);
+        resourceViewer.setResourceProgress(progress);
+      },
     });
   }
 

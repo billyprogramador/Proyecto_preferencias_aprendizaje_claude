@@ -23,13 +23,15 @@
  * Las secciones vistas se marcan con ✓ dentro del documento y el avance se
  * muestra en su barra inferior (la del documento si la tiene, si no se agrega).
  * El avance se guarda en este navegador (localStorage) y en la API, y al abrir
- * el documento se restaura de los dos (ps 124), así se conserva en otro navegador.
+ * el documento se restaura de los dos (la API lo entrega en la consulta del
+ * seguimiento, ps 122: `paginas_vistas` del documento), así se conserva en otro navegador.
  *
  * El documento se sirve desde el mismo origen, así que se lee y se marca
  * directamente desde la página (no hace falta modificar los HTML de contenido).
  *
  * - seguimiento_documento_html(iframe, contexto): inicia el seguimiento.
- *   `contexto`: { idSesion, idUsuario, idCurso, idRecurso }.
+ *   `contexto`: { idSesion, idUsuario, idCurso, idRecurso, paginasVistas }
+ *   (`paginasVistas`: secciones ya vistas según el ps 122).
  * - detener_seguimiento_documento(): guarda el avance final (finalizada = 1)
  *   y libera los listeners.
  *
@@ -186,19 +188,6 @@ function guardarAvanceLocal(contexto, paginasVistas) {
   } catch (e) {
     // Sin almacenamiento disponible: se sigue con la API.
   }
-}
-
-/** Busca `paginas_vistas` en la respuesta de la API (ps 124). */
-function paginasVistasDeRespuesta(respuesta, profundidad = 0) {
-  if (!respuesta || typeof respuesta !== 'object' || profundidad > 3) return null;
-  if (Array.isArray(respuesta.paginas_vistas)) {
-    return respuesta.paginas_vistas.map(Number).filter(Number.isFinite);
-  }
-  for (const valor of Object.values(respuesta)) {
-    const encontradas = paginasVistasDeRespuesta(valor, profundidad + 1);
-    if (encontradas) return encontradas;
-  }
-  return null;
 }
 
 /* ---------- Seguimiento ---------- */
@@ -427,17 +416,11 @@ function seguimiento_documento_html(iframe, contexto = {}) {
       idRecurso: contexto.idRecurso,
     });
   }
-  let activo = true;
-  if (typeof consultarAvanceRecurso === 'function') {
-    consultarAvanceRecurso({
-      idUsuario: contexto.idUsuario,
-      idCurso: contexto.idCurso,
-      idRecurso: contexto.idRecurso,
-    }).then((respuesta) => {
-      const paginas = paginasVistasDeRespuesta(respuesta);
-      if (activo && paginas && restaurar(paginas)) guardarAvance();
-    });
-  }
+  // Secciones vistas según la consulta del seguimiento (ps 122, `paginas_vistas`).
+  const paginasGuardadas = Array.isArray(contexto.paginasVistas)
+    ? contexto.paginasVistas.map(Number).filter(Number.isFinite)
+    : [];
+  if (restaurar(paginasGuardadas)) guardarAvance();
 
   // 3. Detectar la apertura de secciones y el recorrido del texto.
   const observador = new MutationObserver(alInteractuar);
@@ -459,7 +442,6 @@ function seguimiento_documento_html(iframe, contexto = {}) {
 
   // 4. Cierre de la sesión (cierre del modal o paso a otro recurso).
   detenerSesionDocumento = () => {
-    activo = false;
     if (revisionPendiente !== null) clearTimeout(revisionPendiente);
     observador.disconnect();
     clearInterval(intervalo);

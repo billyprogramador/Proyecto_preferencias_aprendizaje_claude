@@ -121,7 +121,7 @@ describe('trackingAdapter', () => {
 describe('consulta del seguimiento (ps 122)', () => {
   // Ids de recurso como en course-config: tema-N → video 4N-3, documento 4N-2, multimedia 4N.
   const CONFIG = {
-    completionResources: ['video', 'document'],
+    completionResources: ['video', 'document', 'multimedia'],
     topics: TOPICS.map((topic, index) => ({
       ...topic,
       resources: {
@@ -136,27 +136,34 @@ describe('consulta del seguimiento (ps 122)', () => {
   let calls;
   beforeEach(() => ({ MiRed, calls } = setup()));
 
-  test('un tema se completa con su video o su documento', () => {
-    const response = { recursos_completados: [1, '6'] }; // video del tema 1, documento del tema 2
+  test('un tema se completa con cualquiera de sus recursos completados', () => {
+    const response = {
+      recursos: [
+        { id_recurso: 1, porcentaje: 100, completado: 1 }, // video del tema 1
+        { id_recurso: '6', porcentaje: 100, completado: '1' }, // documento del tema 2
+        { id_recurso: 16, porcentaje: 92, completado: 1 }, // multimedia del tema 4
+        { id_recurso: 9, porcentaje: 40, completado: 0 }, // video del tema 3, sin completar
+      ],
+    };
     const ids = MiRed.trackingAdapter.extractCompletedTopicIds(
       response,
       CONFIG.topics,
       CONFIG.completionResources
     );
-    assert.deepEqual(plain(ids), ['tema-1', 'tema-2']);
+    assert.deepEqual(plain(ids), ['tema-1', 'tema-2', 'tema-4']);
   });
 
-  test('el multimedia no completa el tema', () => {
+  test('solo cuentan los formatos de completionResources', () => {
     const ids = MiRed.trackingAdapter.extractCompletedTopicIds(
-      { recursos_completados: [4] },
+      { recursos: [{ id_recurso: 4, completado: 1 }] }, // multimedia del tema 1
       CONFIG.topics,
-      CONFIG.completionResources
+      ['video', 'document']
     );
     assert.deepEqual(plain(ids), []);
   });
 
   test('encuentra el campo dentro de los datos de la respuesta y acepta objetos', () => {
-    const response = { success: true, data: { recursos_completados: [{ id_recurso: '5' }] } };
+    const response = { success: true, data: { recursos: [{ id_recurso: '5', completado: 1 }] } };
     const ids = MiRed.trackingAdapter.extractCompletedTopicIds(
       response,
       CONFIG.topics,
@@ -193,13 +200,40 @@ describe('consulta del seguimiento (ps 122)', () => {
     });
   });
 
+  test('video por partes: entrega las partes completadas', () => {
+    const response = {
+      recursos: [
+        { id_recurso: 1, tipo: 'video', porcentaje: 50, completado: 0, partes_completadas: [2, '1', 'x'] },
+      ],
+    };
+    assert.deepEqual(plain(MiRed.trackingAdapter.extractResourceProgress(response, CONFIG.topics)), {
+      'tema-1': { video: { percentage: 50, completed: false, completedParts: [1, 2] } },
+    });
+  });
+
+  test('documento y multimedia: entrega lo ya visto', () => {
+    const avance = { seen: { d1: 1 }, tabs: {}, last: 0 };
+    const response = {
+      recursos: [
+        { id_recurso: 2, tipo: 'documento', porcentaje: 15, completado: 0, paginas_vistas: [3, 1] },
+        { id_recurso: 4, tipo: 'multimedia', porcentaje: 2, completado: 0, avance_multimedia: JSON.stringify(avance) },
+      ],
+    };
+    assert.deepEqual(plain(MiRed.trackingAdapter.extractResourceProgress(response, CONFIG.topics)), {
+      'tema-1': {
+        document: { percentage: 15, completed: false, seenPages: [1, 3] },
+        multimedia: { percentage: 2, completed: false, savedState: JSON.stringify(avance) },
+      },
+    });
+  });
+
   test('sin el campo "recursos" el avance por recurso es null y no se avisa', async () => {
-    assert.equal(MiRed.trackingAdapter.extractResourceProgress({ recursos_completados: [] }, CONFIG.topics), null);
+    assert.equal(MiRed.trackingAdapter.extractResourceProgress({ success: true }, CONFIG.topics), null);
     let avisos = 0;
     await MiRed.trackingAdapter.syncCourseProgress({
       courseId: '2',
       courseConfig: CONFIG,
-      consult: async () => ({ recursos_completados: [1] }),
+      consult: async () => ({ success: true }),
       onResourceProgress: () => avisos++,
     });
     assert.equal(avisos, 0);
@@ -211,7 +245,6 @@ describe('consulta del seguimiento (ps 122)', () => {
       courseId: '2',
       courseConfig: CONFIG,
       consult: async () => ({
-        recursos_completados: [],
         recursos: [{ id_recurso: 6, porcentaje: 30, completado: 0 }],
       }),
       onResourceProgress: (progress) => recibido.push(plain(progress)),
@@ -227,7 +260,7 @@ describe('consulta del seguimiento (ps 122)', () => {
       courseConfig: CONFIG,
       consult: async (courseId, userId) => {
         consultedWith = [courseId, userId];
-        return { recursos_completados: [1, 6, 9] };
+        return { recursos: [{ id_recurso: 1, completado: 1 }, { id_recurso: 6, completado: 1 }, { id_recurso: 9, completado: 1 }] };
       },
     });
     assert.deepEqual(consultedWith, ['2', '15']);
@@ -259,12 +292,12 @@ describe('consulta del seguimiento (ps 122)', () => {
     const old = MiRed.trackingAdapter.syncCourseProgress({
       courseId: '2',
       courseConfig: CONFIG,
-      consult: () => new Promise((resolve) => (releaseOld = () => resolve({ recursos_completados: [] }))),
+      consult: () => new Promise((resolve) => (releaseOld = () => resolve({ recursos: [] }))),
     });
     await MiRed.trackingAdapter.syncCourseProgress({
       courseId: '2',
       courseConfig: CONFIG,
-      consult: async () => ({ recursos_completados: [1] }),
+      consult: async () => ({ recursos: [{ id_recurso: 1, completado: 1 }] }),
     });
     releaseOld();
     assert.equal(await old, null);

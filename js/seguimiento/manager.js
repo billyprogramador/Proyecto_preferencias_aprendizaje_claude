@@ -23,8 +23,7 @@ const PS_INICIO_SESION = 119;
 const PS_AVANCE_DOCUMENTO = 120;
 const PS_AVANCE_VIDEO = 121;
 const PS_CONSULTA_SEGUIMIENTO = 122;
-/** ps 123 queda reservado para el avance del multimedia. */
-const PS_CONSULTA_AVANCE_RECURSO = 124;
+const PS_AVANCE_MULTIMEDIA = 123;
 
 /** Envíos a la API aún en curso (para consultar el avance después de guardarlo). */
 const enviosPendientes = new Set();
@@ -190,7 +189,8 @@ function guardarAvanceRecurso(idSesion, avance = {}) {
     return Promise.resolve(null);
   }
   // `ps` indica a la API dónde guardar el avance:
-  // 120 = documento (preferencias_seguimientoPDF), 121 = video (preferencias_seguimientoVideo).
+  // 120 = documento (preferencias_seguimientoPDF), 121 = video (preferencias_seguimientoVideo),
+  // 123 = multimedia (preferencias_seguimientoMultimedia).
   const { ps = PS_AVANCE_DOCUMENTO, ...datosAvance } = avance;
   const cuerpo = {
     ...datosAvance,
@@ -232,27 +232,3 @@ function consultarSeguimientoCurso(idCurso, idUsuario) {
     .then((resultado) => (resultado && resultado.ok ? resultado.contenido : null));
 }
 
-/**
- * Consulta el avance guardado de un recurso de la persona (ps 124), para
- * restaurarlo al abrirlo (p. ej. en otro navegador).
- * Documento: la API responde { ..., paginas_vistas: [1, 2, 5] }.
- * @param {object} datos
- * @param {string|number} datos.idUsuario
- * @param {string|number} datos.idCurso
- * @param {string|number} datos.idRecurso
- * @returns {Promise<unknown|null>} respuesta de la API o null si no se pudo consultar
- */
-function consultarAvanceRecurso({ idUsuario, idCurso, idRecurso } = {}) {
-  const faltantes = datosFaltantes({ id_usuario: idUsuario, id_curso: idCurso, id_recurso: idRecurso });
-  if (faltantes.length > 0) {
-    console.warn('Seguimiento: no se consulta el avance del recurso, faltan datos:', faltantes.join(', '));
-    return Promise.resolve(null);
-  }
-  return solicitudSeguimiento(API_URL_SEGUIMIENTO, {
-    id_usuario: String(idUsuario),
-    id_curso: String(idCurso),
-    id_recurso: String(idRecurso),
-    ...credencialesSeguimiento(),
-    ps: PS_CONSULTA_AVANCE_RECURSO,
-  }).then((resultado) => (resultado && resultado.ok ? resultado.contenido : null));
-}

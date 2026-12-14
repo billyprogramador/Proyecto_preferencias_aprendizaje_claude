@@ -64,6 +64,7 @@
     video: VIDEO_IFRAME_ID,
   });
   const DOCUMENT_IFRAME_ID = 'documento-tema';
+  const MULTIMEDIA_IFRAME_ID = 'multimedia-tema';
 
   /** Identifica cada interacción con un recurso (una apertura = una sesión). */
   let activeSessionId = null;
@@ -119,12 +120,24 @@
     if (typeof detener_seguimiento_documento === 'function') detener_seguimiento_documento();
   }
 
+  /** Guarda el avance final de la sesión del multimedia en curso. */
+  function stopMultimediaTracking() {
+    if (typeof detener_seguimiento_multimedia === 'function') detener_seguimiento_multimedia();
+  }
+
+  function stopAllTracking() {
+    stopDocumentTracking();
+    stopMultimediaTracking();
+    stopVideoTracking();
+  }
+
+  /** `src` null: el iframe se crea vacío y se carga después (p. ej. el multimedia). */
   function createFrame(src, title, extraClass, id) {
     const wrapper = createElement('div', { class: `resource-frame ${extraClass}` });
     wrapper.append(
       createElement('iframe', {
         ...(id ? { id } : {}),
-        src,
+        ...(src ? { src } : {}),
         title,
         loading: 'lazy',
         // Sin "autoplay": ningún recurso se reproduce solo (WCAG 1.4.2).
@@ -163,13 +176,160 @@
   // Renderizado por formato
   // ---------------------------------------------------------------------------
 
+  // ---------------------------------------------------------------------------
+  // Video por partes: paginación dentro de la pestaña Video
+  // ---------------------------------------------------------------------------
+
+  /** Partes del video del tema abierto: [{ number, title, url, embedUrl }]. */
+  let videoParts = [];
+  let currentVideoPart = 1;
+  let completedVideoParts = new Set();
+  /** Título base del iframe del video ("Video: <tema>"). */
+  let videoFrameTitle = '';
+  /** Último avance por recurso de la consulta del seguimiento (ps 122). */
+  let resourceProgress = {};
+
+  /**
+   * Guarda el avance consultado (ps 122) para marcar las partes de video ya
+   * completadas al abrir el video.
+   * @param {Record<string, Record<string, {completed: boolean, completedParts?: number[]}>>} progress
+   */
+  function setResourceProgress(progress) {
+    resourceProgress = progress ?? {};
+  }
+
+  /** Partes del video de un tema que la consulta da por completadas. */
+  function savedCompletedParts(topicId) {
+    const info = resourceProgress[topicId]?.video;
+    if (!info) return [];
+    // Video completo: todas sus partes están completadas.
+    if (info.completed) return videoParts.map((part) => part.number);
+    return (info.completedParts ?? []).filter((number) => videoParts.some((part) => part.number === number));
+  }
+
+  function videoPartsOf(resource) {
+    const parts = Array.isArray(resource.parts) && resource.parts.length > 0
+      ? resource.parts
+      : resource.url ? [{ number: 1, title: '', url: resource.url }] : [];
+    return parts
+      .map((part) => ({ ...part, embedUrl: toVideoEmbedUrl(part.url) }))
+      .filter((part) => part.embedUrl);
+  }
+
+  function partLabel(part) {
+    return `Parte ${part.number} de ${videoParts.length}${part.title ? `: ${part.title}` : ''}`;
+  }
+
+  function frameTitleFor(part) {
+    return videoParts.length > 1 ? `${videoFrameTitle}, ${partLabel(part)}` : videoFrameTitle;
+  }
+
+  function createVideoPager() {
+    const nav = createElement('nav', { class: 'video-parts', 'aria-label': 'Partes del video' });
+    const status = createElement('p', {
+      class: 'video-parts__status',
+      'data-video-status': '',
+      'aria-live': 'polite',
+    });
+    const list = createElement('ol', { class: 'video-parts__list' });
+    videoParts.forEach((part) => {
+      const item = createElement('li');
+      const button = createElement('button', {
+        type: 'button',
+        class: 'video-parts__item',
+        'data-video-part': String(part.number),
+      });
+      button.append(createElement('span', { class: 'video-parts__number', 'aria-hidden': 'true' }, String(part.number)));
+      button.append(createElement('span', { class: 'visually-hidden', 'data-video-part-label': '' }));
+      button.append(createElement('span', { class: 'video-parts__check', 'aria-hidden': 'true', hidden: '' }, '✓'));
+      item.append(button);
+      list.append(item);
+    });
+
+    const controls = createElement('div', { class: 'video-parts__controls' });
+    const prev = createElement('button', { type: 'button', class: 'btn btn-outline-secondary btn-sm', 'data-video-prev': '' });
+    prev.innerHTML = '<span aria-hidden="true">‹</span> Parte anterior';
+    const next = createElement('button', { type: 'button', class: 'btn btn-outline-secondary btn-sm', 'data-video-next': '' });
+    next.innerHTML = 'Parte siguiente <span aria-hidden="true">›</span>';
+    controls.append(prev, list, next);
+    nav.append(status, controls);
+
+    nav.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+      if (button.hasAttribute('data-video-prev')) selectVideoPart(currentVideoPart - 1);
+      else if (button.hasAttribute('data-video-next')) selectVideoPart(currentVideoPart + 1);
+      else if (button.dataset.videoPart) selectVideoPart(Number(button.dataset.videoPart));
+    });
+    return nav;
+  }
+
+  /** Refleja en la paginación la parte actual y las completadas. */
+  function updateVideoPager(announce = '') {
+    const nav = elements.panel.querySelector('.video-parts');
+    if (!nav) return;
+    const part = videoParts.find((item) => item.number === currentVideoPart);
+    nav.querySelectorAll('[data-video-part]').forEach((button) => {
+      const number = Number(button.dataset.videoPart);
+      const item = videoParts.find((candidate) => candidate.number === number);
+      const done = completedVideoParts.has(number);
+      const isCurrent = number === currentVideoPart;
+      button.classList.toggle('is-current', isCurrent);
+      button.classList.toggle('is-completed', done);
+      if (isCurrent) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+      button.querySelector('.video-parts__check').hidden = !done;
+      button.querySelector('[data-video-part-label]').textContent =
+        `${partLabel(item)}${done ? ', completada' : ''}`;
+    });
+    nav.querySelector('[data-video-prev]').disabled = currentVideoPart <= 1;
+    nav.querySelector('[data-video-next]').disabled = currentVideoPart >= videoParts.length;
+    const done = completedVideoParts.size;
+    nav.querySelector('[data-video-status]').textContent =
+      `${announce}${partLabel(part)} · ${done} de ${videoParts.length} completadas`;
+  }
+
+  /** Cambia a otra parte: un iframe nuevo para la parte y el seguimiento continúa en la misma sesión. */
+  function selectVideoPart(number) {
+    const part = videoParts.find((item) => item.number === number);
+    if (!part || number === currentVideoPart) return;
+    const frame = document.getElementById(VIDEO_IFRAME_ID);
+    if (!frame) return;
+
+    currentVideoPart = number;
+    const newFrame = frame.cloneNode(false);
+    newFrame.src = part.embedUrl;
+    newFrame.title = frameTitleFor(part);
+    frame.replaceWith(newFrame);
+
+    if (typeof cambiar_parte_video === 'function') cambiar_parte_video(number, newFrame);
+    updateVideoPager();
+  }
+
+  /** El seguimiento avisa qué partes están completas (también las de sesiones anteriores). */
+  function handleVideoState({ completadas = [] } = {}) {
+    const before = completedVideoParts;
+    completedVideoParts = new Set(completadas);
+    const justCompleted = completedVideoParts.has(currentVideoPart) && !before.has(currentVideoPart);
+    const nextPart = videoParts.find((item) => item.number === currentVideoPart + 1);
+    // Sin avance automático: se avisa que puede continuar con la siguiente parte.
+    const announce = justCompleted
+      ? `Parte ${currentVideoPart} completada.${nextPart ? ' Puedes continuar con la siguiente. ' : ' '}`
+      : '';
+    updateVideoPager(announce);
+  }
+
   const renderers = Object.freeze({
     video(resource, type, topic) {
-      const embedUrl = toVideoEmbedUrl(resource.url);
-      if (!embedUrl) return [createEmptyState(type.label)];
-      return [
-        createFrame(embedUrl, `${type.label}: ${topic.title}`, 'ratio ratio-16x9', VIDEO_IFRAME_ID),
-      ];
+      videoParts = videoPartsOf(resource);
+      currentVideoPart = videoParts[0]?.number ?? 1;
+      completedVideoParts = new Set(savedCompletedParts(topic.id));
+      videoFrameTitle = `${type.label}: ${topic.title}`;
+      if (videoParts.length === 0) return [createEmptyState(type.label)];
+
+      const frame = createFrame(videoParts[0].embedUrl, frameTitleFor(videoParts[0]), 'resource-frame--fill', VIDEO_IFRAME_ID);
+      // Con una sola parte no hay paginación.
+      return videoParts.length > 1 ? [frame, createVideoPager()] : [frame];
     },
 
     document(resource, type, topic) {
@@ -178,7 +338,7 @@
         createFrame(
           resource.src,
           `${type.label}: ${topic.title}`,
-          'resource-frame--document',
+          'resource-frame--fill resource-frame--document',
           DOCUMENT_IFRAME_ID
         ),
         // En otra pestaña no hay sesión ni seguimiento.
@@ -188,8 +348,9 @@
 
     multimedia(resource, type, topic) {
       if (!resource.src) return [createEmptyState(type.label)];
+      // Se carga después de preparar su avance guardado (ver selectResource).
       return [
-        createFrame(resource.src, `${type.label}: ${topic.title}`, 'ratio ratio-16x9'),
+        createFrame(null, `${type.label}: ${topic.title}`, 'resource-frame--fill', MULTIMEDIA_IFRAME_ID),
         createOpenLink(resource.src, 'Abrir el multimedia en una pestaña nueva'),
       ];
     },
@@ -219,16 +380,17 @@
     });
 
     const resource = activeTopic.resources[resourceKey] ?? {};
-    stopDocumentTracking();
-    stopVideoTracking();
+    stopAllTracking();
     activeSessionId = crypto.randomUUID();
     elements.panel.replaceChildren(...renderers[resourceKey](resource, type, activeTopic));
+    if (resourceKey === 'video') updateVideoPager();
 
     // El seguimiento solo aplica a videos de Vimeo (el SDK no soporta YouTube).
     const trackedIframeId = VIMEO_TRACKED_IFRAMES[resourceKey];
     if (trackedIframeId) {
       const iframe = document.getElementById(trackedIframeId);
-      if (iframe && new URL(iframe.src).hostname === 'player.vimeo.com') {
+      const allVimeo = videoParts.every((part) => new URL(part.embedUrl).hostname === 'player.vimeo.com');
+      if (iframe && allVimeo && typeof seguimiento_reproductor_video === 'function') {
         seguimiento_reproductor_video(trackedIframeId, {
           topicId: activeTopic.id,
           idSesion: activeSessionId,
@@ -236,6 +398,13 @@
           idUsuario: userId,
           idCurso: courseId,
           idRecurso: resource.id ?? null,
+          partes: videoParts.map((part) => ({
+            parte: part.number,
+            idVideo: (new URL(part.embedUrl).pathname.match(/\/video\/(\d+)/) ?? [])[1] ?? '',
+          })),
+          parteInicial: currentVideoPart,
+          partesCompletadas: [...completedVideoParts],
+          alCambiarEstado: handleVideoState,
         });
       }
     }
@@ -244,6 +413,7 @@
     if (resourceKey === 'document' && typeof seguimiento_documento_html === 'function') {
       const frame = document.getElementById(DOCUMENT_IFRAME_ID);
       const sessionId = activeSessionId;
+      const topicId = activeTopic.id;
       frame?.addEventListener('load', () => {
         // Se ignora si ya se cambió de recurso mientras cargaba.
         if (sessionId !== activeSessionId) return;
@@ -252,8 +422,29 @@
           idUsuario: userId,
           idCurso: courseId,
           idRecurso: resource.id ?? null,
+          // Secciones ya vistas según la consulta del seguimiento (ps 122).
+          paginasVistas: resourceProgress[topicId]?.document?.seenPages ?? [],
         });
       });
+    }
+
+    // El multimedia es del mismo origen: antes de cargarlo se deja listo su
+    // avance guardado (también el de la API) y luego se sigue lo que se marca.
+    if (resourceKey === 'multimedia' && resource.src) {
+      const frame = document.getElementById(MULTIMEDIA_IFRAME_ID);
+      if (frame && typeof seguimiento_multimedia === 'function') {
+        seguimiento_multimedia(frame, resource.src, {
+          idSesion: activeSessionId,
+          idUsuario: userId,
+          idCurso: courseId,
+          idRecurso: resource.id ?? null,
+          storageKey: resource.storageKey ?? null,
+          // Avance guardado en la API según la consulta del seguimiento (ps 122).
+          avanceGuardado: resourceProgress[activeTopic.id]?.multimedia?.savedState ?? null,
+        });
+      } else if (frame) {
+        frame.src = resource.src;
+      }
     }
   }
 
@@ -332,11 +523,13 @@
     requestLmsData();
 
     // Antes de ocultar: el iframe aún existe y se guarda el avance final.
-    modalElement.addEventListener('hide.bs.modal', stopDocumentTracking);
+    modalElement.addEventListener('hide.bs.modal', () => {
+      stopDocumentTracking();
+      stopMultimediaTracking();
+    });
 
     modalElement.addEventListener('hidden.bs.modal', () => {
-      stopDocumentTracking();
-      stopVideoTracking();
+      stopAllTracking();
       activeSessionId = null;
       elements.panel.replaceChildren();
       activeTopic = null;
@@ -379,5 +572,6 @@
     toVideoEmbedUrl,
     getCourseId,
     getUserId,
+    setResourceProgress,
   });
 })((window.MiRed = window.MiRed || {}));

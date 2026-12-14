@@ -3,9 +3,13 @@
  *
  * - Para cambiar textos, duraciones o rutas de los recursos, edita solo este archivo.
  * - Los archivos de cada tema viven en /contenido/tema-N/.
- * - `video.url` admite enlaces de YouTube o Vimeo (watch, youtu.be o embed).
+ * - El video admite enlaces de YouTube o Vimeo (watch, youtu.be o embed).
  *   Si se dejan vacíos, el visor muestra un aviso de "recurso pendiente".
  *   El seguimiento (play, pausa, etc.) solo funciona con enlaces de Vimeo.
+ * - Un video largo puede dividirse en partes con `videoParts`; el visor
+ *   muestra entonces una paginación. Con una sola parte (o con `videoUrl`)
+ *   no hay paginación. El seguimiento es el mismo en los dos casos.
+ *   En la API, `total_paginas` del recurso de video = número de partes.
  */
 (function (MiRed) {
   'use strict';
@@ -25,7 +29,8 @@
    * @param {string} topic.description
    * @param {number} topic.durationMinutes
    * @param {string} topic.icon   id del símbolo SVG definido en index.html
-   * @param {string} [topic.videoUrl]
+   * @param {string|string[]} [topic.videoUrl]  un enlace, o una lista de enlaces (una parte cada uno)
+   * @param {Array<{title?: string, url: string}>} [topic.videoParts]  partes del video, en orden
    * @param {{video?: number, document?: number, multimedia?: number}} [topic.resourceIds]
    *        id de cada recurso en la API de seguimiento (se envía como `id_recurso`)
    */
@@ -36,10 +41,24 @@
     durationMinutes,
     icon,
     videoUrl = '',
+    videoParts = null,
     resourceIds = {},
   }) {
     const folder = `contenido/tema-${number}`;
     const idOf = (key) => resourceIds[key] ?? null;
+    // Partes del video: { number, title, url }. Un video sin dividir es una sola parte.
+    // `videoUrl` admite un enlace o una lista de enlaces (una parte por enlace).
+    const urls = (Array.isArray(videoUrl) ? videoUrl : [videoUrl]).filter(Boolean);
+    const sourceParts = Array.isArray(videoParts) && videoParts.length > 0
+      ? videoParts.map((part) => (typeof part === 'string' ? { url: part } : part))
+      : urls.map((url) => ({ url }));
+    const parts = Object.freeze(
+      sourceParts
+        .filter((part) => part && part.url)
+        .map((part, index) =>
+          Object.freeze({ number: index + 1, title: part.title ?? '', url: part.url })
+        )
+    );
     return Object.freeze({
       id: `tema-${number}`,
       number,
@@ -48,7 +67,7 @@
       durationMinutes,
       icon,
       resources: Object.freeze({
-        video: Object.freeze({ url: videoUrl, id: idOf('video') }),
+        video: Object.freeze({ url: parts[0]?.url ?? '', parts, id: idOf('video') }),
         document: Object.freeze({ src: `${folder}/documento.html`, id: idOf('document') }),
         multimedia: Object.freeze({ src: `${folder}/actividad/index.html`, id: idOf('multimedia') }),
       }),
@@ -65,7 +84,7 @@
         'Qué es la seguridad social, sus principios (universalidad, solidaridad, integralidad, unidad y participación) y cómo está organizada.',
       durationMinutes: 20,
       icon: 'topic-shield',
-      videoUrl: 'https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479',
+      videoUrl: ['https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479','https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479'],
     }),
     defineTopic({
       number: 2,
@@ -119,10 +138,10 @@
     lmsOrigins: Object.freeze([]),
     /**
      * Recursos que completan un tema según la consulta del seguimiento (ps 122):
-     * basta con completar UNO de ellos (video visto o documento leído completo).
-     * El multimedia aún no envía seguimiento, por eso no se incluye.
+     * basta con completar UNO de ellos (video visto, documento leído completo
+     * o multimedia visto al menos al 90 %).
      */
-    completionResources: Object.freeze(['video', 'document']),
+    completionResources: Object.freeze(['video', 'document', 'multimedia']),
     lockedMessage: 'Se activa al terminar la unidad anterior.',
     statusLabels: Object.freeze({ pending: 'Pendiente', completed: 'Completado' }),
     resourceTypes: RESOURCE_TYPES,
