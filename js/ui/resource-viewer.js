@@ -154,6 +154,11 @@
       if (newCourseId === null) {
         console.warn('Seguimiento: no se encontró el id del curso en los datos del LMS; revisa lmsDataKeys.courseId.');
       }
+      // Primero el ps 118 (queda como envío pendiente) y después los ids, que
+      // disparan la consulta del seguimiento (ps 122): así esta espera al 118.
+      if (typeof registrarDatosLms === 'function') {
+        registrarDatosLms({ idUsuario: newUserId, idCurso: newCourseId, datos });
+      }
       applyLmsIds(newCourseId, newUserId);
       return;
     }

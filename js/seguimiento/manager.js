@@ -4,6 +4,9 @@
  * Script clásico (sin módulos): se carga en index.html después de
  * js/seguimiento/credenciales.js.
  *
+ * 0. registrarDatosLms(): envía a la API (ps 118) los datos que entrega el LMS
+ *    (usuario de Canvas e idcurso), una vez por persona y curso. La respuesta
+ *    trae session, _token1 y _token2, que se usan en los envíos siguientes.
  * 1. iniciarSeguimientoRecurso(): registra la sesión al abrir el recurso.
  *    { "id_sesion": "<uuid>", "id_usuario": "15", "id_curso": "2", "id_recurso": "1", "finalizada": "0" }
  *    El id_usuario y el id_curso los envía el LMS (ver js/ui/resource-viewer.js).
@@ -18,7 +21,8 @@
  */
 const API_URL_SEGUIMIENTO = 'https://unabdigital.unab.edu.co/UNABVirtualAPI_seguimientoLMS/api/';
 
-/** Códigos `ps` de la API: inicio de sesión y avance de cada tipo de recurso. */
+/** Códigos `ps` de la API: datos del LMS, inicio de sesión y avance de cada tipo de recurso. */
+const PS_DATOS_LMS = 118;
 const PS_INICIO_SESION = 119;
 const PS_AVANCE_DOCUMENTO = 120;
 const PS_AVANCE_VIDEO = 121;
@@ -39,19 +43,56 @@ function esperarEnviosSeguimiento() {
   return Promise.allSettled([...enviosPendientes]);
 }
 
+/** Campos de credenciales que entrega la API en la respuesta del ps 118. */
+const CAMPOS_CREDENCIALES_API = ['session', '_token1', '_token2'];
+/** session, _token1 y _token2 recibidos en el ps 118 (solo en memoria). */
+let credencialesApi = {};
+/** Resuelve cuando terminó el ps 118 en curso: los demás envíos lo esperan. */
+let esperaCredencialesApi = Promise.resolve();
+
 /**
  * Credenciales de la API (correo, session, _token1, _token2).
- * Se definen en js/seguimiento/credenciales.js, archivo excluido del
- * repositorio (plantilla: credenciales.example.js), que debe cargarse
- * antes que este script.
+ * Las de js/seguimiento/credenciales.js (excluido del repositorio; plantilla:
+ * credenciales.example.js, debe cargarse antes que este script) y, encima,
+ * session, _token1 y _token2 recibidos en el ps 118.
  */
 function credencialesSeguimiento() {
   const credenciales = window.CREDENCIALES_SEGUIMIENTO;
-  if (!credenciales) {
+  if (!credenciales && Object.keys(credencialesApi).length === 0) {
     console.warn('Seguimiento: falta js/seguimiento/credenciales.js (ver credenciales.example.js).');
-    return {};
   }
-  return { ...credenciales };
+  return { ...(credenciales ?? {}), ...credencialesApi };
+}
+
+/**
+ * Busca session, _token1 y _token2 en la respuesta del ps 118 (hasta 3 niveles).
+ * La API los entrega en data.datosUsuario: { session, _token1, _token2, usuarioNombres, ... }.
+ */
+function extraerCredencialesApi(respuesta, profundidad = 0) {
+  if (!respuesta || typeof respuesta !== 'object' || profundidad > 3) return {};
+  const encontradas = {};
+  CAMPOS_CREDENCIALES_API.forEach((campo) => {
+    const valor = respuesta[campo];
+    if (valor !== undefined && valor !== null && valor !== '' && typeof valor !== 'object') {
+      encontradas[campo] = String(valor);
+    }
+  });
+  if (Object.keys(encontradas).length === CAMPOS_CREDENCIALES_API.length) return encontradas;
+  for (const valor of Object.values(respuesta)) {
+    const anidadas = extraerCredencialesApi(valor, profundidad + 1);
+    if (Object.keys(anidadas).length > 0) return anidadas;
+  }
+  return encontradas;
+}
+
+/** Copia de la respuesta sin los valores de las credenciales, para la consola. */
+function ocultarCredenciales(valor, profundidad = 0) {
+  if (!valor || typeof valor !== 'object' || profundidad > 5) return valor;
+  const copia = Array.isArray(valor) ? [] : {};
+  Object.entries(valor).forEach(([campo, dato]) => {
+    copia[campo] = CAMPOS_CREDENCIALES_API.includes(campo) ? '(oculto)' : ocultarCredenciales(dato, profundidad + 1);
+  });
+  return copia;
 }
 
 /** Promesa del inicio de cada sesión: id_sesion -> Promise<boolean|null>. */
@@ -91,15 +132,18 @@ function solicitudSeguimiento(url, cuerpo) {
     return Promise.resolve(null);
   }
 
-  return fetch(url, {
+  // Las credenciales se añaden aquí, justo antes de enviar: los envíos
+  // esperan al ps 118 en curso para usar la session y los tokens que devuelve.
+  const esperar = cuerpo.ps === PS_DATOS_LMS ? Promise.resolve() : esperaCredencialesApi;
+  return esperar.then(() => fetch(url, {
     method: 'POST',
     // Con URLSearchParams el navegador pone
     // Content-Type: application/x-www-form-urlencoded;charset=UTF-8
-    body: aFormularioSeguimiento(cuerpo),
+    body: aFormularioSeguimiento({ ...cuerpo, ...credencialesSeguimiento(), ps: cuerpo.ps }),
     // Permite que el último envío termine aunque el modal se cierre
     // y el iframe del visor se destruya.
     keepalive: true,
-  })
+  }))
     .then((respuesta) =>
       // La API puede rechazar los datos (p. ej. validar_datos_seguimiento)
       // respondiendo HTTP 200: se muestra en consola el cuerpo de la respuesta.
@@ -111,7 +155,10 @@ function solicitudSeguimiento(url, cuerpo) {
           // No es JSON: se muestra el texto tal cual.
         }
         const registrar = respuesta.ok ? console.log : console.error;
-        registrar('Seguimiento: respuesta de la API (ps ' + cuerpo.ps + ', HTTP ' + respuesta.status + '):', contenido);
+        registrar(
+          'Seguimiento: respuesta de la API (ps ' + cuerpo.ps + ', HTTP ' + respuesta.status + '):',
+          ocultarCredenciales(contenido)
+        );
         return { ok: respuesta.ok, contenido };
       })
     )
@@ -125,6 +172,49 @@ function datosFaltantes(datos) {
   return Object.entries(datos)
     .filter(([, valor]) => valor === null || valor === undefined || valor === '')
     .map(([nombre]) => nombre);
+}
+
+/** Personas y cursos ya enviados en el ps 118 ("idUsuario|idCurso"). */
+const datosLmsEnviados = new Set();
+
+/**
+ * Envía a la API (ps 118) los datos que entregó el LMS, una vez por persona y
+ * curso en cada carga de la página. Se registra como envío pendiente: la
+ * consulta del seguimiento (ps 122) espera a que termine.
+ * @param {object} datos
+ * @param {string|number} datos.idUsuario
+ * @param {string|number} datos.idCurso
+ * @param {object} datos.datos  datos completos del LMS (se envían como JSON)
+ * @returns {Promise<boolean|null>}
+ */
+function registrarDatosLms({ idUsuario, idCurso, datos } = {}) {
+  const faltantes = datosFaltantes({ id_usuario: idUsuario, id_curso: idCurso });
+  if (faltantes.length > 0 || !datos || typeof datos !== 'object') {
+    console.warn('Seguimiento: no se envían los datos del LMS (ps 118), faltan:', faltantes.join(', ') || 'datos');
+    return Promise.resolve(null);
+  }
+  const clave = `${idUsuario}|${idCurso}`;
+  if (datosLmsEnviados.has(clave)) return Promise.resolve(null);
+  datosLmsEnviados.add(clave);
+
+  const envio = solicitudSeguimiento(API_URL_SEGUIMIENTO, {
+    id_usuario: String(idUsuario),
+    id_curso: String(idCurso),
+    datos,
+    ps: PS_DATOS_LMS,
+  }).then((resultado) => {
+    // La respuesta trae session, _token1 y _token2 reales: se usan en los
+    // envíos siguientes en lugar de los de credenciales.js.
+    const recibidas = resultado && resultado.ok ? extraerCredencialesApi(resultado.contenido) : {};
+    const faltan = CAMPOS_CREDENCIALES_API.filter((campo) => !recibidas[campo]);
+    if (faltan.length > 0) {
+      console.warn('Seguimiento: la respuesta del ps 118 no trae ' + faltan.join(', ') + '; se usan los de credenciales.js.');
+    }
+    credencialesApi = { ...credencialesApi, ...recibidas };
+    return resultado ? resultado.ok : resultado;
+  });
+  esperaCredencialesApi = envio.then(() => undefined);
+  return registrarEnvio(envio);
 }
 
 /**
@@ -153,7 +243,6 @@ function iniciarSeguimientoRecurso({ idSesion, idUsuario, idCurso, idRecurso } =
     id_recurso: String(idRecurso),
     ps: PS_INICIO_SESION,
     finalizada: '0',
-    ...credencialesSeguimiento(),
   });
   registrarEnvio(inicio);
   iniciosSeguimiento.set(idSesion, inicio);
@@ -199,7 +288,6 @@ function guardarAvanceRecurso(idSesion, avance = {}) {
     id_curso: String(idCurso),
     id_recurso: String(idRecurso),
     finalizada: avance.finalizada ? '1' : '0',
-    ...credencialesSeguimiento(),
     ps,
   };
 
@@ -225,7 +313,6 @@ function consultarSeguimientoCurso(idCurso, idUsuario) {
       solicitudSeguimiento(API_URL_SEGUIMIENTO, {
         id_usuario: String(idUsuario),
         id_curso: String(idCurso),
-        ...credencialesSeguimiento(),
         ps: PS_CONSULTA_SEGUIMIENTO,
       })
     )
