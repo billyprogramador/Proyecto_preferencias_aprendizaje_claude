@@ -65,6 +65,16 @@ function credencialesSeguimiento() {
 }
 
 /**
+ * Credenciales de cada envío. El ps 118 es el que genera session, _token1 y
+ * _token2: lleva solo el correo (y la `session` de Canvas, que va en el cuerpo).
+ */
+function credencialesEnvio(esDatosLms) {
+  const credenciales = credencialesSeguimiento();
+  if (!esDatosLms) return credenciales;
+  return credenciales.correo === undefined ? {} : { correo: credenciales.correo };
+}
+
+/**
  * Busca session, _token1 y _token2 en la respuesta del ps 118 (hasta 3 niveles).
  * La API los entrega en data.datosUsuario: { session, _token1, _token2, usuarioNombres, ... }.
  */
@@ -134,12 +144,15 @@ function solicitudSeguimiento(url, cuerpo) {
 
   // Las credenciales se añaden aquí, justo antes de enviar: los envíos
   // esperan al ps 118 en curso para usar la session y los tokens que devuelve.
-  const esperar = cuerpo.ps === PS_DATOS_LMS ? Promise.resolve() : esperaCredencialesApi;
+  const esDatosLms = cuerpo.ps === PS_DATOS_LMS;
+  const esperar = esDatosLms ? Promise.resolve() : esperaCredencialesApi;
   return esperar.then(() => fetch(url, {
     method: 'POST',
     // Con URLSearchParams el navegador pone
     // Content-Type: application/x-www-form-urlencoded;charset=UTF-8
-    body: aFormularioSeguimiento({ ...cuerpo, ...credencialesSeguimiento(), ps: cuerpo.ps }),
+    // Lo que trae el cuerpo manda sobre las credenciales (p. ej. la `session`
+    // de Canvas en el ps 118).
+    body: aFormularioSeguimiento({ ...credencialesEnvio(esDatosLms), ...cuerpo }),
     // Permite que el último envío termine aunque el modal se cierre
     // y el iframe del visor se destruya.
     keepalive: true,
@@ -185,9 +198,10 @@ const datosLmsEnviados = new Set();
  * @param {string|number} datos.idUsuario
  * @param {string|number} datos.idCurso
  * @param {object} datos.datos  datos completos del LMS (se envían como JSON)
+ * @param {string|null} [datos.session]  sesión de Canvas (se envía como `session`)
  * @returns {Promise<boolean|null>}
  */
-function registrarDatosLms({ idUsuario, idCurso, datos } = {}) {
+function registrarDatosLms({ idUsuario, idCurso, datos, session = null } = {}) {
   const faltantes = datosFaltantes({ id_usuario: idUsuario, id_curso: idCurso });
   if (faltantes.length > 0 || !datos || typeof datos !== 'object') {
     console.warn('Seguimiento: no se envían los datos del LMS (ps 118), faltan:', faltantes.join(', ') || 'datos');
@@ -201,6 +215,8 @@ function registrarDatosLms({ idUsuario, idCurso, datos } = {}) {
     id_usuario: String(idUsuario),
     id_curso: String(idCurso),
     datos,
+    // Sesión que entrega Canvas (token_session del puente).
+    ...(session !== null && session !== undefined && session !== '' ? { session: String(session) } : {}),
     ps: PS_DATOS_LMS,
   }).then((resultado) => {
     // La respuesta trae session, _token1 y _token2 reales: se usan en los

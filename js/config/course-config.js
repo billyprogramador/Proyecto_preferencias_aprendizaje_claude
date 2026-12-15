@@ -147,6 +147,8 @@
     lmsDataKeys: Object.freeze({
       userId: Object.freeze(['id']),
       courseId: Object.freeze(['idcurso']),
+      /** Sesión de Canvas (viene en el mensaje del puente) que se envía como `session` en el ps 118. */
+      session: Object.freeze(['token_session']),
     }),
     /**
      * Recursos que completan un tema según la consulta del seguimiento (ps 122):

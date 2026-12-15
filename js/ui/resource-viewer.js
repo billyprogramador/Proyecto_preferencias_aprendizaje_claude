@@ -115,7 +115,7 @@
 
   /**
    * Recibe los datos que envía el LMS (ventana padre):
-   *   Puente del LMS: { subject: 'conection', urlModulos, datos }
+   *   Puente del LMS: { subject: 'conection', urlModulos, token_session, datos }
    *     (respuesta al { subject: 'openBridge' } que envía requestLmsData).
    *     Los ids se leen de `datos` con los nombres de `config.lmsDataKeys`.
    *   Pruebas locales: { tipo: 'ID_CURSO', idCurso, idUsuario } o { tipo: 'ID_USUARIO', idUsuario }
@@ -146,6 +146,12 @@
       const keys = config.lmsDataKeys ?? {};
       const newUserId = findValue(datos, keys.userId ?? []);
       const newCourseId = findValue(datos, keys.courseId ?? []);
+      // Sesión de Canvas (`token_session`, en el mensaje del puente) para el ps 118.
+      const { datos: _datosOriginales, ...mensaje } = data;
+      const lmsSession = findValue(mensaje, keys.session ?? [], 3);
+      if (lmsSession === null) {
+        console.warn('Seguimiento: no se encontró la sesión de Canvas en el mensaje del LMS; revisa lmsDataKeys.session.');
+      }
       // Solo los ids: `datos` trae correo y nombre, que no hace falta mostrar.
       console.log('Seguimiento: datos del LMS recibidos', { idUsuario: newUserId, idCurso: newCourseId });
       if (newUserId === null) {
@@ -157,7 +163,7 @@
       // Primero el ps 118 (queda como envío pendiente) y después los ids, que
       // disparan la consulta del seguimiento (ps 122): así esta espera al 118.
       if (typeof registrarDatosLms === 'function') {
-        registrarDatosLms({ idUsuario: newUserId, idCurso: newCourseId, datos });
+        registrarDatosLms({ idUsuario: newUserId, idCurso: newCourseId, datos, session: lmsSession });
       }
       applyLmsIds(newCourseId, newUserId);
       return;
