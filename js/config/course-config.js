@@ -137,7 +137,7 @@
      * (con aviso en la consola). Conviene poner aquí el del LMS.
      * Ejemplo: ['https://campus.unab.edu.co']
      */
-    lmsOrigins: Object.freeze([]),
+    lmsOrigins: Object.freeze(['https://unab.instructure.com']),
     /**
      * Nombres de los campos de `datos` (respuesta del LMS) que traen cada id.
      * Se usa el primero que exista, buscando también dentro de objetos anidados.
