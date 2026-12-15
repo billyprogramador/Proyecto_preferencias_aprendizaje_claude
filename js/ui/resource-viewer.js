@@ -75,40 +75,106 @@
   /** Avisos hacia app.js: cierre del visor y llegada de datos del LMS. */
   let callbacks = { onClose: null, onLmsDataChange: null };
 
+  /** Datos completos que envió el LMS (por si se necesitan otros campos). */
+  let lmsData = null;
+  /** URL de los módulos que envía el LMS junto con los datos. */
+  let lmsModulesUrl = null;
+
+  /** Busca el primer campo con alguno de los nombres dados (hasta 3 niveles). */
+  function findValue(source, names, depth = 0) {
+    if (!source || typeof source !== 'object' || depth > 3) return null;
+    for (const name of names) {
+      const value = source[name];
+      if (value !== undefined && value !== null && value !== '' && typeof value !== 'object') return value;
+    }
+    for (const value of Object.values(source)) {
+      const found = findValue(value, names, depth + 1);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+
+  /** Actualiza los ids y avisa a app.js si cambiaron. */
+  function applyLmsIds(newCourseId, newUserId) {
+    let changed = false;
+    if (newCourseId !== null && newCourseId !== undefined && newCourseId !== '' && String(newCourseId) !== String(courseId)) {
+      courseId = String(newCourseId);
+      changed = true;
+    }
+    if (newUserId !== null && newUserId !== undefined && newUserId !== '' && String(newUserId) !== String(userId)) {
+      userId = String(newUserId);
+      changed = true;
+    }
+    if (changed) {
+      // El avance consultado era de otra persona o de otro curso.
+      resourceProgress = {};
+      progressConsulted = false;
+      callbacks.onLmsDataChange?.({ courseId, userId });
+    }
+  }
+
   /**
-   * Recibe los datos que envía el LMS:
-   *   { tipo: 'ID_CURSO', idCurso, idUsuario }   (idUsuario puede venir aquí)
-   *   { tipo: 'ID_USUARIO', idUsuario }
+   * Recibe los datos que envía el LMS (ventana padre):
+   *   Puente del LMS: { subject: 'conection', urlModulos, datos }
+   *     (respuesta al { subject: 'openBridge' } que envía requestLmsData).
+   *     Los ids se leen de `datos` con los nombres de `config.lmsDataKeys`.
+   *   Pruebas locales: { tipo: 'ID_CURSO', idCurso, idUsuario } o { tipo: 'ID_USUARIO', idUsuario }
    */
   function handleLmsMessage(event) {
     if (event.source !== window.parent) return;
-    const allowed =
-      event.origin === window.location.origin || (config.lmsOrigins ?? []).includes(event.origin);
-    if (!allowed) return;
+    const origins = config.lmsOrigins ?? [];
+    const sameOrigin = event.origin === window.location.origin;
+    // Con orígenes configurados solo se aceptan esos; sin configurar se acepta
+    // la ventana padre (el LMS) pero se avisa en la consola.
+    if (!sameOrigin && origins.length > 0 && !origins.includes(event.origin)) return;
     const data = event.data;
-    if (data?.tipo !== 'ID_CURSO' && data?.tipo !== 'ID_USUARIO') return;
 
-    let changed = false;
-    if (data.tipo === 'ID_CURSO' && data.idCurso != null && String(data.idCurso) !== String(courseId)) {
-      courseId = String(data.idCurso);
-      changed = true;
+    if (data?.subject === 'conection') {
+      if (!sameOrigin && origins.length === 0) {
+        console.warn(`Seguimiento: datos del LMS aceptados desde ${event.origin}; agrega ese origen en lmsOrigins (course-config.js).`);
+      }
+      let datos = data.datos;
+      if (typeof datos === 'string') {
+        try {
+          datos = JSON.parse(datos);
+        } catch {
+          /* se deja como texto */
+        }
+      }
+      lmsData = datos ?? null;
+      lmsModulesUrl = data.urlModulos ?? null;
+      const keys = config.lmsDataKeys ?? {};
+      const newUserId = findValue(datos, keys.userId ?? []);
+      const newCourseId = findValue(datos, keys.courseId ?? []);
+      // Solo los ids: `datos` trae correo y nombre, que no hace falta mostrar.
+      console.log('Seguimiento: datos del LMS recibidos', { idUsuario: newUserId, idCurso: newCourseId });
+      if (newUserId === null) {
+        console.warn('Seguimiento: no se encontró el id de la persona en los datos del LMS; revisa lmsDataKeys.userId.');
+      }
+      if (newCourseId === null) {
+        console.warn('Seguimiento: no se encontró el id del curso en los datos del LMS; revisa lmsDataKeys.courseId.');
+      }
+      applyLmsIds(newCourseId, newUserId);
+      return;
     }
-    if (data.idUsuario != null && data.idUsuario !== '' && String(data.idUsuario) !== userId) {
-      userId = String(data.idUsuario);
-      changed = true;
-    }
-    if (changed) callbacks.onLmsDataChange?.({ courseId, userId });
+
+    // Mensajes de prueba (solo desde el mismo sitio o un origen configurado).
+    if (!sameOrigin && origins.length === 0) return;
+    if (data?.tipo === 'ID_CURSO') applyLmsIds(data.idCurso, data.idUsuario);
+    else if (data?.tipo === 'ID_USUARIO') applyLmsIds(null, data.idUsuario);
   }
 
-  /** Si la página está embebida en el LMS, le pide el id del curso y el de la persona. */
+  /**
+   * Si la página está embebida en el LMS, abre el puente: le envía su URL y
+   * el LMS responde con { subject: 'conection', urlModulos, datos }.
+   */
   function requestLmsData() {
     if (window.parent === window) return;
+    const message = { subject: 'openBridge', mensaje: window.location.href };
     const origins = config.lmsOrigins ?? [];
-    // Sin orígenes configurados no se sabe a quién enviar: se espera el mensaje del LMS.
-    origins.forEach((origin) => {
-      window.parent.postMessage({ tipo: 'SOLICITAR_ID_CURSO' }, origin);
-      window.parent.postMessage({ tipo: 'SOLICITAR_ID_USUARIO' }, origin);
-    });
+    // Sin orígenes configurados se envía a cualquier origen, como lo requiere el LMS.
+    if (origins.length === 0) window.parent.postMessage(message, '*');
+    else origins.forEach((origin) => window.parent.postMessage(message, origin));
   }
 
   function stopVideoTracking() {
@@ -188,6 +254,12 @@
   let videoFrameTitle = '';
   /** Último avance por recurso de la consulta del seguimiento (ps 122). */
   let resourceProgress = {};
+  /**
+   * true cuando ya respondió la consulta (ps 122) de la persona actual. Desde
+   * ese momento la API manda: lo que no esté en la consulta se borra del
+   * navegador, para no enviar un avance que no le corresponde.
+   */
+  let progressConsulted = false;
 
   /**
    * Guarda el avance consultado (ps 122) para marcar las partes de video ya
@@ -196,6 +268,7 @@
    */
   function setResourceProgress(progress) {
     resourceProgress = progress ?? {};
+    progressConsulted = true;
   }
 
   /** Partes del video de un tema que la consulta da por completadas. */
@@ -424,6 +497,8 @@
           idRecurso: resource.id ?? null,
           // Secciones ya vistas según la consulta del seguimiento (ps 122).
           paginasVistas: resourceProgress[topicId]?.document?.seenPages ?? [],
+          // Con la consulta hecha, la API manda sobre lo guardado en el navegador.
+          historialConsultado: progressConsulted,
         });
       });
     }
@@ -441,6 +516,7 @@
           storageKey: resource.storageKey ?? null,
           // Avance guardado en la API según la consulta del seguimiento (ps 122).
           avanceGuardado: resourceProgress[activeTopic.id]?.multimedia?.savedState ?? null,
+          historialConsultado: progressConsulted,
         });
       } else if (frame) {
         frame.src = resource.src;
@@ -535,6 +611,9 @@
       activeTopic = null;
       if (returnFocusTo?.isConnected) returnFocusTo.focus();
       returnFocusTo = null;
+      // El historial consultado ya no incluye lo que se acaba de hacer: hasta
+      // que llegue la nueva consulta se usa también lo guardado en el navegador.
+      progressConsulted = false;
       callbacks.onClose?.();
     });
   }
@@ -566,12 +645,18 @@
     return userId;
   }
 
+  /** Datos completos que envió el LMS y la URL de sus módulos (null mientras no lleguen). */
+  function getLmsData() {
+    return { datos: lmsData, urlModulos: lmsModulesUrl };
+  }
+
   MiRed.resourceViewer = Object.freeze({
     initResourceViewer,
     openResource,
     toVideoEmbedUrl,
     getCourseId,
     getUserId,
+    getLmsData,
     setResourceProgress,
   });
 })((window.MiRed = window.MiRed || {}));

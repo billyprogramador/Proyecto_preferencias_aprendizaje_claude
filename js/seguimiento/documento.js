@@ -12,6 +12,7 @@
  *   paginas_distintas  -> secciones VISTAS
  *   porcentaje         -> secciones vistas / total
  *   paginas            -> { "1": { pagina, titulo, visitas, segundos, vista }, ... }
+ *                         (solo las secciones con actividad en la sesión)
  *                         (pagina: "s4" -> 4; si el id no tiene número, su posición)
  *   vista_completa     -> '1' cuando todas las secciones están vistas
  *
@@ -30,8 +31,9 @@
  * directamente desde la página (no hace falta modificar los HTML de contenido).
  *
  * - seguimiento_documento_html(iframe, contexto): inicia el seguimiento.
- *   `contexto`: { idSesion, idUsuario, idCurso, idRecurso, paginasVistas }
- *   (`paginasVistas`: secciones ya vistas según el ps 122).
+ *   `contexto`: { idSesion, idUsuario, idCurso, idRecurso, paginasVistas, historialConsultado }
+ *   (`paginasVistas`: secciones ya vistas según el ps 122; con `historialConsultado`
+ *   la API reemplaza lo guardado en el navegador).
  * - detener_seguimiento_documento(): guarda el avance final (finalizada = 1)
  *   y libera los listeners.
  *
@@ -216,6 +218,8 @@ function seguimiento_documento_html(iframe, contexto = {}) {
 
   // Registro por sección, con la misma forma que las páginas del PDF.
   const registro = {};
+  /** Secciones que quedaron vistas en esta sesión (no las restauradas). */
+  const vistasEnSesion = new Set();
   // id numérico de la sección: "s4" -> 4. Las que no tienen número al final
   // de su id (p. ej. "bibliografia") usan su posición en el documento.
   const idNumerico = (seccion, indice) => {
@@ -267,11 +271,16 @@ function seguimiento_documento_html(iframe, contexto = {}) {
 
   function datosAvance() {
     pausarTiempo();
+    // Solo las secciones con actividad en esta sesión (abiertas, con tiempo de
+    // lectura o vistas ahora); las que no se tocaron no se envían en 0. Las
+    // vistas en sesiones anteriores ya están guardadas y cuentan en paginas_distintas.
     const paginas = Object.fromEntries(
-      Object.entries(registro).map(([numero, datos]) => [
-        numero,
-        { ...datos, segundos: Math.round(datos.segundos * 10) / 10 },
-      ])
+      Object.entries(registro)
+        .filter(([numero, datos]) => datos.visitas > 0 || datos.segundos >= 0.05 || vistasEnSesion.has(Number(numero)))
+        .map(([numero, datos]) => [
+          numero,
+          { ...datos, segundos: Math.round(datos.segundos * 10) / 10 },
+        ])
     );
     iniciarTiempo();
 
@@ -358,6 +367,7 @@ function seguimiento_documento_html(iframe, contexto = {}) {
       const vista = lista.length === 0 ? estaAbierta(seccion) : lista.every((n) => parrafosVistos.has(n));
       if (!vista) return;
       datos.vista = 1;
+      vistasEnSesion.add(indice + 1);
       marcarVista(seccion);
       nuevas = true;
     });
@@ -401,8 +411,14 @@ function seguimiento_documento_html(iframe, contexto = {}) {
     }
   }
 
-  // 1. Avance ya guardado en este navegador.
-  restaurar(leerAvanceLocal(contexto));
+  // 1. Avance ya guardado en este navegador. Si la consulta del seguimiento
+  //    (ps 122) ya respondió, manda la API: lo local se reemplaza por lo que
+  //    ella trae (si no trae nada, queda vacío) para no enviar un avance ajeno.
+  if (contexto.historialConsultado) {
+    guardarAvanceLocal(contexto, Array.isArray(contexto.paginasVistas) ? contexto.paginasVistas : []);
+  } else {
+    restaurar(leerAvanceLocal(contexto));
+  }
   mostrarAvance(doc, totalVistas(), secciones.length);
 
   // 2. Iniciar la sesión del recurso en la API y traer el avance guardado

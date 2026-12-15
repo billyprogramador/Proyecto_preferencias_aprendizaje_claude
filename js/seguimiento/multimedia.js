@@ -25,8 +25,9 @@
  *
  * - seguimiento_multimedia(iframe, src, contexto): prepara el avance, carga el
  *   multimedia en el iframe e inicia el seguimiento.
- *   `contexto`: { idSesion, idUsuario, idCurso, idRecurso, storageKey?, avanceGuardado? }
- *   (`avanceGuardado`: el `avance_multimedia` del ps 122, objeto o texto JSON).
+ *   `contexto`: { idSesion, idUsuario, idCurso, idRecurso, storageKey?, avanceGuardado?, historialConsultado? }
+ *   (`avanceGuardado`: el `avance_multimedia` del ps 122, objeto o texto JSON;
+ *   con `historialConsultado` la API reemplaza lo guardado en el navegador).
  * - detener_seguimiento_multimedia(): guarda el avance final (finalizada = 1).
  */
 const UMBRAL_MULTIMEDIA_COMPLETO = 90;
@@ -134,7 +135,11 @@ function prepararAvanceMultimedia(clave, contexto) {
   // Sin saber quién es la persona no se toca el avance guardado.
   if (!usuario) return;
   const dueno = leerLocalMultimedia(claveDueno);
-  const local = dueno === null || dueno === usuario ? leerLocalMultimedia(clave) : null;
+  // Si la consulta del seguimiento (ps 122) ya respondió, manda la API: sin
+  // historial el multimedia empieza en blanco, aunque el navegador tenga avance.
+  const local = !contexto.historialConsultado && (dueno === null || dueno === usuario)
+    ? leerLocalMultimedia(clave)
+    : null;
 
   const guardado = contexto.avanceGuardado;
   const remoto = guardado === null || guardado === undefined || guardado === '' ? null : guardado;

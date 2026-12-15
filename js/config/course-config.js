@@ -130,12 +130,24 @@
     /** Etiqueta que se muestra antes del número ("Unidad 1"). */
     topicLabel: 'Tema',
     /**
-     * Orígenes del LMS (ventana padre) desde los que se acepta el id del curso
-     * por postMessage: { tipo: 'ID_CURSO', idCurso: '2' }.
-     * El mismo origen del sitio siempre se acepta (pruebas locales).
+     * Orígenes del LMS (ventana padre). La plantilla le envía
+     * { subject: 'openBridge', mensaje: <url> } y el LMS responde
+     * { subject: 'conection', urlModulos, datos }.
+     * Vacío: se acepta la respuesta de la ventana padre desde cualquier origen
+     * (con aviso en la consola). Conviene poner aquí el del LMS.
      * Ejemplo: ['https://campus.unab.edu.co']
      */
     lmsOrigins: Object.freeze([]),
+    /**
+     * Nombres de los campos de `datos` (respuesta del LMS) que traen cada id.
+     * Se usa el primero que exista, buscando también dentro de objetos anidados.
+     * Canvas envía el usuario (/api/v1/users/self) más `idcurso`:
+     *   id: 12873 (id de Canvas), sis_user_id: "U00159863", idcurso: "14696".
+     */
+    lmsDataKeys: Object.freeze({
+      userId: Object.freeze(['id']),
+      courseId: Object.freeze(['idcurso']),
+    }),
     /**
      * Recursos que completan un tema según la consulta del seguimiento (ps 122):
      * basta con completar UNO de ellos (video visto, documento leído completo
