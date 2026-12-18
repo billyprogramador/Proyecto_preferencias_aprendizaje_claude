@@ -69,9 +69,9 @@
   /** Identifica cada interacción con un recurso (una apertura = una sesión). */
   let activeSessionId = null;
   /** Id del curso que envía el LMS (ventana padre) por postMessage. */
-  let courseId = 2; // PRUEBAS fuera de Canvas: volver a null antes de subir al LMS
+  let courseId = null;
   /** Id de la persona que envía el LMS por postMessage (sin él no hay seguimiento). */
-  let userId = 74; // PRUEBAS fuera de Canvas: volver a null antes de subir al LMS
+  let userId = null;
   /** Avisos hacia app.js: cierre del visor y llegada de datos del LMS. */
   let callbacks = { onClose: null, onLmsDataChange: null };
 
