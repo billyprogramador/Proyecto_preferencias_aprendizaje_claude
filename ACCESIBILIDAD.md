@@ -36,7 +36,7 @@ abierto en cada formato. **0 violaciones.** Además se hicieron las verificacion
 | 2.4.3 Orden del foco | Orden lógico; al cerrar el visor el foco vuelve al botón que lo abrió. |
 | 2.4.7 Foco visible | Contorno de 3 px en todos los controles, incluidos los de Bootstrap (`.btn`, `.btn-close`, `.nav-link`). |
 | 2.4.11 Foco no oculto | No hay encabezados fijos ni capas que tapen el elemento con foco. |
-| 2.5.3 Etiqueta en el nombre | El nombre accesible empieza con el texto visible ("Entrar a Unidad 1…", "Video: Unidad 1"). |
+| 2.5.3 Etiqueta en el nombre | El nombre accesible empieza con el texto visible ("Actividades de Tema 1…", "Video: Tema 1"). |
 | 2.5.8 Tamaño del objetivo | Todos los controles miden al menos 24 × 24 px (los del pie, 44 px de alto). |
 | 3.1.1 Idioma | `lang="es"`. |
 | 4.1.2 Nombre, función y valor | Botones nativos, `aria-pressed` en modo oscuro (su nombre no cambia), `aria-disabled` implícito con `disabled`. |

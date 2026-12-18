@@ -25,12 +25,14 @@ Los «Enlace» de la bibliografía se abren en otra pestaña y su nombre accesib
 | `qa-recortes.js`: 1366×768 (100–200 %), 1280×720 (125 %), 1920×1080, 820×1180, 390×844, 844×390, 740×360, 667×375, 915×412, 320×640 (100 y 200 %), 1366×768 alto contraste claro y oscuro | **Sin recortes** (en celular girado algunas diapositivas usan scroll interno, enfocable) |
 | `qa-ventanas.js` (no hay ventanas «Ver más»; objetivos ≥ 24 px) | OK |
 | `qa-funcional.js`: espaciado de texto, reflow 320 px, teclado hasta la última diapositiva, foco visible, 2.4.11, texto al 200 %, inicio y avance, animaciones, `prefers-reduced-motion` | OK |
-| `qa-funcional.js`: audio | **Falla esperada:** aún no hay MP3 de los títulos (pendiente por decisión de la persona). Repetir al agregarlos. |
+| `qa-funcional.js`: audio (lectura al entrar, subtítulos, sonidos de clic, detener) | OK |
+| `qa-ventanas.js`: carga de los MP3 | OK |
+| `transcribir.py` (transcripción local de cada MP3 contra su título) | OK: 0 por revisar |
 | `qa-contraste-fotos.js` | Todo ≥ 4,5:1 |
 | Revisión visual: escritorio, celular, alto contraste claro y oscuro | OK |
 
 ## Pendientes
-- Locución de los títulos (57 MP3 distintos: `audio/titulo-01.mp3` … `titulo-57.mp3`; la bibliografía comparte `titulo-57.mp3`). `build.py` agrega `data-audio` solo cuando el MP3 existe.
+- Locución de los títulos: hecha el 18-dic-2026 (57 MP3, ElevenLabs Eleven v4, voz Enrique M. Nieto, una versión por audio). Si alguno no convence, se regenera desde la web de ElevenLabs y se reemplaza el MP3 con el mismo nombre.
 - Aprobación de los títulos asignados a las diapositivas de continuación (CORRECCIONES.md).
 - No probado: lector de pantalla real, dispositivos físicos y el iframe del LMS (en Canvas el iframe necesita `allowfullscreen` para el botón «Pantalla completa»).
 

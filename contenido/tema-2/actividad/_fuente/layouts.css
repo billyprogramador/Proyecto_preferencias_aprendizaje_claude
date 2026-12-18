@@ -1,0 +1,129 @@
+/* ===== Layouts «Principios constitucionales, internacionales y legales de la Seguridad Social»
+   (identidad del PPTX: azul marino #102B46 / #003869, naranja #FF9D27, Raleway; misma línea del tema 1).
+   Se inserta con --css-final (después de la plantilla). Dentro de .slide, todo en em. */
+:root {
+  --navy: #102B46; --navy-band: #102B46; --royal: #07558F; --cobalt: #07558F;
+  --ink: #102B46; --ink-soft: #2C4560; --tint: #EEF6FC; --line: #C7DBEA; --page: #E6F2FD;
+  --state: #FF9D27;
+  --f-display: "Raleway", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-body: "Raleway", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --orange: #FF9D27;
+}
+.slide { font-family: var(--f-body); }
+.slide.dk { background: linear-gradient(180deg, #003869, #102B46); color: #fff; }
+.slide.lt { background: #fff; color: var(--ink); }
+.slide p, .slide li { line-height: 1.55; }
+.slide strong { font-weight: 700; }
+.tx-title { font: 700 1.6em/1.25 var(--f-display); padding-bottom: .45em; border-bottom: 2px solid var(--orange); }
+.dk .tx-title { color: #fff; }
+.lt .tx-title { color: var(--ink); }
+.deco-bar { position: absolute; right: 0; bottom: 0; width: 9.5%; height: .55em; background: var(--orange); }
+.deco-bar.lf { right: auto; left: 0; }
+.side-bg { margin: 0; position: relative; overflow: hidden; }
+.side-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.dk .side-bg { background: #0B2A4A; }
+.lt .side-bg { background: #E6F2FD; }
+
+/* ---------- Portada ---------- */
+.s-cover { display: grid; grid-template-columns: 60.4% 1fr; background: linear-gradient(180deg, #05294B, #0B2440); color: #fff; }
+.cover-text { display: grid; align-content: safe center; justify-items: start; gap: 1.3em; padding: 3em 0 3em 5.5%; }
+.cover-rule { display: block; width: 4.4em; height: 3px; background: var(--orange); }
+.cover-unit { font: 700 2.05em/1.3 var(--f-display); color: #fff; text-transform: uppercase; max-width: 15em; }
+.cover-title { font: 700 1.55em/1.3 var(--f-display); color: #10233B; background: var(--orange);
+  box-shadow: 0 0 0 100vmax var(--orange); clip-path: inset(-.45em -1em -.45em -100vmax); padding: .1em 0; max-width: 21em; }
+.cover-photo { margin: 0; position: relative; overflow: hidden; }
+.cover-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
+/* ---------- Sección o subsección: panel con foto + título, idea principal y texto ---------- */
+.s-sec { display: grid; grid-template-columns: 26.45% 1fr; }
+.s-sec.rt { grid-template-columns: 1fr 26.45%; }
+.s-sec.rt .sec-side { order: 2; }
+.sec-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.4em; padding: 2.4em 5.5% 2.8em 4.2%; }
+.s-sec.rt .sec-main { padding: 2.4em 4.2% 2.8em 5.8%; }
+.idea { display: grid; grid-template-columns: 2.6em 1fr; gap: 1em; align-items: center; background: var(--ib, #0C4978);
+  border: 1.5px solid var(--orange); border-radius: .55em; padding: 1em 1.4em 1em 1.1em; font-size: 1.06em; }
+.dk .idea { color: #fff; }
+.lt .idea { color: var(--ink); }
+.idea-ic { width: 2.3em; height: auto; }
+.sec-body { display: grid; gap: .9em; font-size: 1.04em; }
+
+/* ---------- Texto con franja fotográfica (izquierda o derecha) ---------- */
+.s-strip { display: grid; grid-template-columns: 25.4% 1fr; }
+.s-strip.wide { grid-template-columns: 33% 1fr; }
+.s-strip.rt { grid-template-columns: 1fr 25.4%; }
+.s-strip.rt .strip { order: 2; }
+.s-strip.wide .strip img { object-position: left center; }
+.tx-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.2em; padding: 2.4em 5.2% 2.8em 4.6%; }
+.s-strip.rt .tx-main { padding: 2.4em 4.6% 2.8em 5%; }
+.tx-body { display: grid; gap: 1em; font-size: 1.04em; }
+
+/* ---------- Solo texto: párrafos con barra naranja ---------- */
+.s-plain { display: flex; }
+.pl-main { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 1.3em; padding: 2.4em 7% 2.8em 6.9%; }
+.pl-body { display: grid; gap: 1.3em; font-size: 1.06em; }
+.bar { position: relative; padding-left: 1.4em; }
+.bar::before { content: ""; position: absolute; left: 0; top: .2em; width: 2px; height: 3.4em; max-height: calc(100% - .2em); background: var(--orange); }
+
+/* ---------- Tarjeta central (bloques naranjas, ícono y línea vertical) ---------- */
+.s-card { display: flex; align-items: safe center; justify-content: safe center; padding: 2.4em 7.3%; }
+.blk { position: absolute; z-index: -1; }
+.blk-a { left: 0; bottom: 0; width: 26.7%; height: 33%; background: #12558A; }
+.blk-b { right: 0; top: 0; width: 24%; height: 15.4%; background: var(--orange); }
+.lt .blk-a { background: var(--orange); }
+.card-main { width: 100%; display: grid; gap: 1.2em; flex: 1 0 auto; }
+.cbox { display: grid; grid-template-columns: auto 1fr; gap: 0 2.2em; align-items: center; background: var(--cb, #0B4673);
+  border: 1.5px solid var(--orange); border-radius: .55em; padding: 2em 3.4em 2em 2.4em; }
+.cbox.has-photo { grid-template-columns: auto auto 1fr; }
+.cbox-ic { width: 5.6em; height: auto; padding: 0 2.4em 0 1.2em; box-sizing: content-box; border-right: 2px solid var(--orange); }
+.cbox-photo { width: auto; height: auto; max-width: 11em; max-height: 19em; align-self: end; margin: -2em 0 -2em -1em; }
+.ctext { font-size: 1.06em; display: grid; gap: .8em; }
+.dk .ctext { color: #fff; }
+
+/* ---------- Bibliografía ---------- */
+.s-bib { display: grid; grid-template-columns: 19.2% 1fr; }
+.bib-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.1em; padding: 2.2em 5.5% 2.4em 4.2%; }
+.bib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75em; font-size: 1em; }
+.bib-list li { position: relative; padding-left: 1.3em; }
+.bib-list li::before { content: ""; position: absolute; left: 0; top: .62em; width: .42em; height: .42em; background: var(--orange); }
+.bib-list a { color: #07558F; font-weight: 700; text-decoration: underline; text-underline-offset: .15em; }
+.bib-list a:hover { color: var(--ink); text-decoration-thickness: 2px; }
+
+/* ---------- Una columna (reproductor < 56 veces la letra base) ---------- */
+@container player (max-width: 56em) {
+  .s-strip, .s-strip.rt, .s-strip.wide, .s-bib, .s-sec, .s-sec.rt { grid-template-columns: 1fr; }
+  .strip, .sec-side, .s-bib .strip { display: none; }
+  .tx-main, .s-strip.rt .tx-main, .sec-main, .s-sec.rt .sec-main, .bib-main, .pl-main { padding: 1.6em 1.4em 2em; }
+  .s-card { padding: 1.6em 1.4em 2em; }
+  .cbox, .cbox.has-photo { grid-template-columns: 1fr; padding: 1.3em 1.2em; }
+  .cbox-ic, .cbox-photo { display: none; }
+  .blk-a { width: 40%; height: 8%; }
+  .blk-b { width: 40%; height: 1.2em; }
+  .deco-bar { display: none; }
+  .s-cover { grid-template-columns: 1fr; }
+  .cover-text { padding: 2em 1.6em 1.4em; }
+  .cover-title { clip-path: inset(-.45em -100vmax -.45em -100vmax); max-width: none; }
+  .cover-photo { min-height: 18em; }
+  .cover-photo img { object-fit: contain; object-position: center bottom; }
+}
+@container player (max-width: 30em) {
+  .cover-unit { font-size: 1.5em; }
+  .cover-title { font-size: 1.3em; }
+  .tx-title { font-size: 1.35em; }
+  .idea { grid-template-columns: 1fr; }
+  .idea-ic { display: none; }
+  .bar { padding-left: 1em; }
+}
+/* Celular girado: sin fotos decorativas */
+@media (orientation: landscape) and (max-height: 520px) {
+  .s-strip, .s-strip.rt, .s-strip.wide, .s-bib, .s-sec, .s-sec.rt, .s-cover { grid-template-columns: 1fr; }
+  .strip, .sec-side, .cover-photo, .cbox-photo { display: none; }
+}
+/* Alto contraste del recurso */
+html:is(.hc-light, .hc-dark) :is(.s-strip, .s-strip.rt, .s-strip.wide, .s-bib, .s-sec, .s-sec.rt, .s-cover) { grid-template-columns: 1fr; }
+html:is(.hc-light, .hc-dark) :is(.strip, .sec-side, .cover-photo) { display: none !important; }
+html:is(.hc-light, .hc-dark) :is(.blk, .deco-bar) { display: none !important; }
+html:is(.hc-light, .hc-dark) .cover-title { clip-path: none !important; padding: .3em .5em; border: 2px solid currentColor; }
+html:is(.hc-light, .hc-dark) :is(.idea, .cbox) { border: 2px solid currentColor !important; }
+html:is(.hc-light, .hc-dark) :is(.bib-list li, .bar)::before { background: currentColor !important; }
+html:is(.hc-light, .hc-dark) .cbox-photo { display: none !important; }
+@media (forced-colors: active) { .idea, .cbox { border: 1px solid CanvasText; } }

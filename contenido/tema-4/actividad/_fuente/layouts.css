@@ -1,0 +1,118 @@
+/* ===== Layouts «Funcionamiento y prestaciones del Sistema General de Seguridad Social en Salud»
+   (identidad del PPTX: azul #003869 / #102B46, naranja #FF9D27, fondo claro #EEF6FC, Raleway; línea de los temas 1 y 2).
+   Se inserta con --css-final (después de la plantilla). Dentro de .slide, todo en em. */
+:root {
+  --navy: #102B46; --navy-band: #102B46; --royal: #07558F; --cobalt: #07558F;
+  --ink: #102B46; --ink-soft: #2C4560; --tint: #EEF6FC; --line: #C7DBEA; --page: #E6F2FD;
+  --state: #FF9D27;
+  --f-display: "Raleway", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-body: "Raleway", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --orange: #FF9D27;
+}
+.slide { font-family: var(--f-body); }
+.slide.dk { background: linear-gradient(180deg, #003869, #102B46); color: #fff; }
+.slide.lt { background: #EEF6FC; color: var(--ink); }
+.slide p, .slide li { line-height: 1.55; }
+.slide strong { font-weight: 700; }
+.tx-title { font: 700 1.55em/1.25 var(--f-display); padding-bottom: .45em; border-bottom: 2px solid var(--orange); }
+.dk .tx-title { color: #fff; }
+.lt .tx-title { color: var(--ink); }
+.deco-bar { position: absolute; right: 0; bottom: 0; width: 10.1%; height: .55em; background: var(--orange); }
+.deco-bar.lf { right: auto; left: 0; }
+.side-bg { margin: 0; position: relative; overflow: hidden; }
+.side-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.dk .side-bg { background: #0E558A; }
+.lt .side-bg { background: #E6F2FD; }
+
+/* Botón «Índice interactivo» / «Ir al índice»: abre el menú lateral */
+.idx-btn { justify-self: start; align-self: flex-start; min-height: 44px; padding: .45em 1.2em; border-radius: .45em;
+  font: 700 .95em/1.2 var(--f-display); cursor: pointer; border: 2px solid var(--orange); transition: background .15s, color .15s; }
+.dk .idx-btn { background: transparent; color: #fff; }
+.lt .idx-btn { background: #fff; color: var(--ink); }
+.idx-btn:hover, .idx-btn:focus-visible { background: var(--orange); color: #10233B; text-decoration: underline; }
+
+/* ---------- Portada ---------- */
+.s-cover { display: grid; grid-template-columns: 48.5% 1fr; background: linear-gradient(180deg, #05294B, #0B2440); color: #fff; }
+.cover-text { display: grid; align-content: safe center; justify-items: start; gap: 1.3em; padding: 3em 1.5em 3em 9.6%; }
+.cover-rule { display: block; width: 4.4em; height: 4px; background: var(--orange); }
+.cover-unit { font: 700 2.3em/1.25 var(--f-display); color: #fff; text-transform: uppercase; max-width: 12em; }
+.cover-title { font: 700 1.15em/1.35 var(--f-display); color: #fff; background: #0B2B5C; padding: 1em 1.3em; max-width: 24em; }
+.cover-photo { margin: 0; position: relative; overflow: hidden; }
+.cover-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+
+/* ---------- Portada de parte ---------- */
+.s-part { display: grid; grid-template-columns: 1fr 22.7%; gap: 0 5.2%; align-items: safe center; padding: 2.4em 7.7% 2.6em 8.9%; }
+.part-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 1.6%; background: var(--orange); }
+.part-main { display: grid; gap: 2.2em; align-content: safe center; }
+.part-title { font: 700 2.15em/1.3 var(--f-display); color: #fff; text-transform: uppercase; padding-top: 1em; border-top: 2px solid var(--orange); border-bottom: 0; }
+.part-card { margin: 0; }
+.part-card img { width: 100%; height: auto; display: block; }
+
+/* ---------- Pregunta: panel con foto + título + recuadro ---------- */
+.s-sec { display: grid; grid-template-columns: 27.5% 1fr; }
+.s-sec.rt { grid-template-columns: 1fr 27.5%; }
+.s-sec.rt .sec-side { order: 2; }
+.sec-main { display: flex; flex-direction: column; justify-content: safe center; gap: 1.5em; padding: 2.4em 7.7% 2.8em 4.4%; }
+.s-sec.rt .sec-main { padding: 2.4em 4.4% 2.8em 5.4%; }
+.lead { display: grid; gap: .8em; background: var(--ib, #0E558A); border: 1.5px solid var(--orange); border-radius: .55em; padding: 1.3em 1.6em; font-size: 1em; }
+.dk .lead { color: #fff; }
+.lt .lead { color: var(--ink); }
+
+/* ---------- Contenido: párrafos con barra naranja (en recuadro o sobre el fondo) ---------- */
+.s-plain { display: flex; }
+.pl-main { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 1.2em; padding: 2.2em 6.5% 2.6em 6.5%; }
+.pl-box { display: grid; gap: 1.4em; font-size: 1.02em; background: var(--bx, #fff); border-radius: .5em; padding: 1.8em 2.2em; box-shadow: 0 .3em 1em rgba(16, 43, 70, .08); }
+.pl-box.nobox { background: none; box-shadow: none; padding: 0; }
+.lt .pl-box { color: var(--ink); }
+.bar { position: relative; padding-left: 1.4em; display: grid; gap: .9em; }
+.bar::before { content: ""; position: absolute; left: 0; top: .2em; width: 2px; height: 3.4em; max-height: calc(100% - .2em); background: var(--orange); }
+.subh { color: inherit; }
+.pl-actions { display: flex; gap: 1em; }
+.s-plain.person { display: grid; grid-template-columns: 1fr 34%; }
+.s-plain.person.p-lf { grid-template-columns: 34% 1fr; }
+.s-plain.person.p-rt .pl-person { order: 2; }
+.pl-person { margin: 0; display: flex; align-items: flex-end; justify-content: center; min-height: 0; overflow: hidden; }
+.pl-person img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; }
+
+/* ---------- Referencias ---------- */
+.bib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6em; font-size: .95em; }
+.bib-list li { position: relative; padding-left: 1.3em; }
+.bib-list li::before { content: ""; position: absolute; left: 0; top: .62em; width: .42em; height: .42em; background: var(--orange); }
+.bib-list li.ref-h { padding-left: 0; margin-top: .3em; }
+.bib-list li.ref-h::before { display: none; }
+.bib-list h3 { font: 700 1.05em/1.3 var(--f-display); color: var(--ink); }
+.bib-list a { color: #07558F; font-weight: 700; text-decoration: underline; text-underline-offset: .15em; }
+.bib-list a:hover { color: var(--ink); text-decoration-thickness: 2px; }
+
+/* ---------- Una columna (reproductor < 56 veces la letra base) ---------- */
+@container player (max-width: 56em) {
+  .s-sec, .s-sec.rt, .s-cover, .s-plain.person, .s-plain.person.p-lf { grid-template-columns: 1fr; }
+  .sec-side, .pl-person { display: none; }
+  .sec-main, .s-sec.rt .sec-main, .pl-main { padding: 1.6em 1.4em 2em; }
+  .pl-box { padding: 1.2em 1.1em; }
+  .s-part { grid-template-columns: 1fr; padding: 1.6em 1.4em 2em 2em; }
+  .part-card { display: none; }
+  .deco-bar { display: none; }
+  .cover-text { padding: 2em 1.6em 1.4em; }
+  .cover-photo { min-height: 14em; }
+  .cover-photo img { object-fit: contain; object-position: center bottom; }
+}
+@container player (max-width: 30em) {
+  .cover-unit { font-size: 1.6em; }
+  .part-title { font-size: 1.5em; }
+  .tx-title { font-size: 1.3em; }
+  .bar { padding-left: 1em; }
+  .lead { padding: 1em 1.1em; }
+}
+/* Celular girado: sin fotos decorativas */
+@media (orientation: landscape) and (max-height: 520px) {
+  .s-sec, .s-sec.rt, .s-cover, .s-plain.person, .s-plain.person.p-lf, .s-part { grid-template-columns: 1fr; }
+  .sec-side, .cover-photo, .pl-person, .part-card { display: none; }
+}
+/* Alto contraste del recurso */
+html:is(.hc-light, .hc-dark) :is(.s-sec, .s-sec.rt, .s-cover, .s-plain.person, .s-plain.person.p-lf, .s-part) { grid-template-columns: 1fr; }
+html:is(.hc-light, .hc-dark) :is(.sec-side, .cover-photo, .pl-person, .part-card, .deco-bar, .part-bar) { display: none !important; }
+html:is(.hc-light, .hc-dark) :is(.lead, .pl-box:not(.nobox), .cover-title) { border: 2px solid currentColor !important; }
+html:is(.hc-light, .hc-dark) :is(.bib-list li, .bar)::before { background: currentColor !important; }
+html:is(.hc-light, .hc-dark) .idx-btn { border: 2px solid currentColor !important; }
+@media (forced-colors: active) { .lead, .pl-box, .idx-btn { border: 1px solid CanvasText; } }

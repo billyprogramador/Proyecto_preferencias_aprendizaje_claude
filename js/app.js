@@ -27,6 +27,26 @@
     });
   }
 
+  /**
+   * Botón "Actividades" de cada tarjeta: abre en una pestaña nueva la URL de
+   * los módulos que envía el LMS en el puente (`urlModulos`).
+   * Solo se aceptan enlaces http(s).
+   */
+  function openLmsActivities() {
+    const { urlModulos } = resourceViewer.getLmsData();
+    let url = null;
+    try {
+      url = urlModulos ? new URL(urlModulos, window.location.href) : null;
+    } catch {
+      url = null;
+    }
+    if (!url || !['https:', 'http:'].includes(url.protocol)) {
+      console.warn('Seguimiento: todavía no llega una URL de módulos válida del LMS (urlModulos).');
+      return;
+    }
+    window.open(url.href, '_blank', 'noopener');
+  }
+
   displayPreferences.initDisplayPreferences();
 
   resourceViewer.initResourceViewer({
@@ -42,6 +62,7 @@
     container: document.querySelector('[data-topic-list]'),
     courseConfig,
     onOpenResource: resourceViewer.openResource,
+    onOpenActivities: openLmsActivities,
   });
 
   // Estado inicial: ningún tema completado → solo el tema 1 disponible.

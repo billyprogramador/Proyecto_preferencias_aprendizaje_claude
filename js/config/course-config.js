@@ -77,8 +77,8 @@
   const TOPICS = Object.freeze([
     defineTopic({
       number: 1,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 1, document: 2, multimedia: 4 },
+      // id_recurso en la API (tabla preferencias_recursos).
+      resourceIds: { video: 1, document: 2, multimedia: 3 },
       title: 'Paradigmas de la Seguridad Social',
       description:
         'Qué es la seguridad social, sus principios (universalidad, solidaridad, integralidad, unidad y participación) y cómo está organizada.',
@@ -88,41 +88,49 @@
     }),
     defineTopic({
       number: 2,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 5, document: 6, multimedia: 8 },
+      // id_recurso en la API (tabla preferencias_recursos).
+      resourceIds: { video: 4, document: 5, multimedia: 6 },
       title: 'Principios constitucionales, internacionales y legales de la Seguridad Social',
       description:
         'Salud, riesgos laborales y maternidad, con el caso de Camilo, mensajero que sufre un accidente de trabajo.',
       durationMinutes: 25,
       icon: 'topic-helmet',
+      // Video provisional (mismo de la bienvenida): reemplazar por el definitivo.
+      videoUrl: 'https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479',
     }),
     defineTopic({
       number: 3,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 9, document: 10, multimedia: 12 },
+      // id_recurso en la API (tabla preferencias_recursos).
+      resourceIds: { video: 7, document: 8, multimedia: 9 },
       title: 'El Subsistema de Pensiones',
       description: 'Pensión, semanas de cotización y qué hacer al perder el empleo.',
       durationMinutes: 20,
       icon: 'topic-elder',
+      // Video provisional (mismo de la bienvenida): reemplazar por el definitivo.
+      videoUrl: 'https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479',
     }),
     // Temas 4 a 7: textos de ejemplo. Reemplázalos con el contenido definitivo.
     defineTopic({
       number: 4,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 13, document: 14, multimedia: 16 },
+      // id_recurso en la API (tabla preferencias_recursos).
+      resourceIds: { video: 10, document: 11, multimedia: 12 },
       title: 'El Subsistema de Salud',
       description: 'Descripción pendiente del tema 4.',
       durationMinutes: 20,
       icon: 'topic-family',
+      // Video provisional (mismo de la bienvenida): reemplazar por el definitivo.
+      videoUrl: 'https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479',
     }),
     defineTopic({
       number: 5,
-      // id_recurso en la API (ejemplo: reemplazar por los ids reales).
-      resourceIds: { video: 17, document: 18, multimedia: 20 },
+      // id_recurso en la API (tabla preferencias_recursos).
+      resourceIds: { video: 13, document: 14, multimedia: 15 },
       title: 'Subsistema de riesgos laborales',
       description: 'Descripción pendiente del tema 5.',
       durationMinutes: 20,
       icon: 'topic-briefcase',
+      // Video provisional (mismo de la bienvenida): reemplazar por el definitivo.
+      videoUrl: 'https://player.vimeo.com/video/1234190581?h=a9d9a65ef2&badge=0&autopause=0&player_id=0&app_id=58479',
     }),
   ]);
 

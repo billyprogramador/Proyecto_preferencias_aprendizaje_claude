@@ -183,6 +183,52 @@ html { scroll-padding-bottom: 5.5rem; }
 .narr-inline { container: narr / inline-size; background: var(--navy); border-radius: .7rem; padding: .35rem .6rem; margin-top: .4rem; }
 .pop-foot { flex: none; background: var(--navy); padding: .45rem .8rem calc(.45rem + env(safe-area-inset-bottom, 0px)); container: narr / inline-size; }
 .slide .narr-inline { font-size: 1rem; }
+/* Reproductor angosto (celular) con el botón «Transcripción»: sin ícono de velocidad, sin tiempo y,
+   en anchos muy pequeños, en dos filas (la barra de tiempo conserva «X de Y» en aria-valuetext) */
+@container narr (max-width: 30rem) { .narr-speed svg { display: none; } .narr-seek { min-width: 3rem; } }
+@container narr (max-width: 26rem) { .narr-time { display: none; } }
+@container narr (max-width: 21rem) { .narr { flex-wrap: wrap; row-gap: .35rem; } .narr-seek { flex-basis: 100%; order: 5; } }
+/* ---------- Transcripción de la locución (estándar 14-dic-2026, no cambiar) ----------
+   Botón «Transcripción» en cada reproductor (después de «Velocidad») que abre un panel lateral derecho
+   NO modal: no detiene ni pausa el audio. En la diapositiva termina encima de la barra inferior (--tr-bottom);
+   dentro de una ventana ocupa la derecha de la pantalla y la ventana se corre a la izquierda. */
+.tr-btn[aria-expanded="true"] { border-color: var(--state); box-shadow: inset 0 -3px 0 var(--state); }
+.tr-panel { position: fixed; top: 0; right: 0; bottom: var(--tr-bottom, 0px); z-index: 30; width: min(26rem, 100vw); display: flex; flex-direction: column; background: #fff; color: var(--ink); border-left: 3px solid var(--navy); box-shadow: -.5rem 0 2rem rgba(0, 0, 40, .3); font-family: var(--f-body); }
+.tr-panel[hidden] { display: none; }
+.tr-panel.in-pop { z-index: 2; bottom: 0; }
+.tr-head { flex: none; display: flex; align-items: flex-start; gap: .75rem; padding: .9rem 1rem .8rem 1.2rem; background: var(--navy); color: #fff; }
+.tr-titles { flex: 1; min-width: 0; }
+.tr-head h2 { margin: 0; font: 700 1.1rem/1.3 var(--f-display); color: #fff; }
+.tr-head h2:focus { outline: none; }
+.tr-head h2:focus-visible { outline: 3px solid var(--state); outline-offset: 3px; }
+.tr-sub { margin: .25rem 0 0; font: 500 .92rem/1.35 var(--f-body); color: #fff; overflow-wrap: anywhere; }
+.tr-close { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; background: transparent; color: #fff; cursor: pointer; }
+.tr-close svg { width: 1.2rem; height: 1.2rem; }
+.tr-close:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--navy) 60%, #fff); }
+.tr-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem 1.2rem 1.4rem; font: 400 1rem/1.65 var(--f-body); overflow-wrap: anywhere; }
+.tr-body p { margin: 0 0 .9rem; }
+.tr-body:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; }
+.pop-backdrop.tr-open { padding-right: calc(min(26rem, 100vw) + 1rem); }
+@media (max-width: 760px) { .pop-backdrop.tr-open { padding-right: 1rem; } .tr-panel { width: 100vw; border-left: 0; } }
+html.hc-light .tr-panel { background: #fff; color: #000; border-left: 3px solid #000; }
+html.hc-light .tr-head { background: #000; }
+html.hc-dark .tr-panel { background: #000; color: #fff; border-left: 3px solid #fff; }
+html.hc-dark .tr-head { background: #000; border-bottom: 2px solid #fff; }
+html.hc-dark .tr-head h2 { color: #ff0; }
+@media (forced-colors: active) { .tr-panel { border: 2px solid CanvasText; } .tr-close { border: 2px solid ButtonText; } }
+/* Subtítulos de la locución dentro de una ventana: franja propia ENCIMA del reproductor (no tapa el contenido
+   ni el reproductor). Alto fijo de dos líneas mientras suena, para que la ventana no salte entre frases. */
+.pop .narr-cc { flex: none; margin: 0; display: flex; align-items: center; justify-content: center; min-height: calc(2 * 1.45em + 1rem); padding: .5rem 1rem; background: rgba(0, 0, 0, .88); color: #fff; font: 500 1.1rem/1.45 var(--f-body); text-align: center; border-top: 1px solid rgba(255, 255, 255, .25); }
+.pop .narr-cc[hidden] { display: none; }
+html.hc-light .pop .narr-cc { background: #000 !important; color: #fff !important; }
+html.hc-dark .pop .narr-cc { background: #000 !important; color: #ff0 !important; border-top: 2px solid #fff; }
+/* Con el panel abierto, el subtítulo de la diapositiva se centra en el espacio libre (no queda debajo del panel).
+   En pantallas angostas el panel ocupa todo el ancho: el subtítulo queda encima del panel, sobre la barra. */
+html.tr-on .captions { left: calc((100% - min(26rem, 100vw)) / 2); max-width: calc(100% - min(26rem, 100vw) - 2rem); }
+@media (max-width: 760px) {
+  html.tr-on .captions { left: 50%; max-width: calc(100% - 2rem); z-index: 31; }
+  html.tr-on .tr-body { padding-bottom: 6rem; }
+}
 /* ---------- Animaciones de entrada ---------- */
 @keyframes up { from { opacity: 0; transform: translateY(1.75rem); } to { opacity: 1; transform: none; } }
 @keyframes left { from { opacity: 0; transform: translateX(-2.5rem); } to { opacity: 1; transform: none; } }
@@ -697,7 +743,10 @@ html.hc-dark .slide .pop-btn { color: #ff0 !important; }
 .pop-head h2 { font: 700 1.15rem/1.3 var(--f-display); }
 .pop-close { flex: none; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 50%; border: 2px solid #fff; background: transparent; color: #fff; cursor: pointer; }
 .pop-close svg { width: 1.2rem; height: 1.2rem; }
-.pop-body { overflow-y: auto; padding: 1.2rem 1.5rem 1.4rem; display: grid; gap: .75rem; line-height: 1.6; }
+.pop-body { overflow-y: auto; padding: 1.2rem 1.5rem 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; line-height: 1.6; }
+/* 320 px con texto al 200 %: el título y los nombres largos (archivos) se parten; menos margen alrededor */
+.pop-head > :first-child, .pop-head h2 { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .pop-backdrop { padding: 8px; } .pop-head { padding: 8px 8px 8px 14px; gap: 8px; } }
 .pop-body h3 { font: 700 1.05rem/1.3 var(--f-display); color: var(--navy); margin-top: .3rem; }
 .pop-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .pop-body li { position: relative; padding-left: 1.3rem; }
@@ -937,7 +986,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
        Clase "a" (+ l/r/z/f) y style="--d:N" = animación de entrada escalonada.
        Dentro de la diapositiva, tamaños en em (no rem). -->
 
-  <section class="slide s-cover dk" id="d1" aria-roledescription="diapositiva" aria-labelledby="t1">
+  <section class="slide s-cover dk" id="d1" data-audio="audio/titulo-01.mp3" aria-roledescription="diapositiva" aria-labelledby="t1">
     <div class="cover-bg"><img class="" src="img/portada-fondo.webp" width="1920" height="1080" alt=""></div>
     <div class="cover-text">
       <img class="cover-logo a z" src="img/portada-logo.webp" width="300" height="288" alt="">
@@ -946,7 +995,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <img class="cover-photo a f" src="img/portada-foto.webp" width="760" height="1007" alt="">
   </section>
-  <section class="slide s-sec dk" id="d2" aria-roledescription="diapositiva" aria-labelledby="t2" hidden>
+  <section class="slide s-sec dk" id="d2" data-audio="audio/titulo-02.mp3" aria-roledescription="diapositiva" aria-labelledby="t2" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-02.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t2" class="slide-title sec-title a l" style="--d:0" tabindex="-1">1. Necesidad, necesidad social, riesgo y contingencia</h2>
@@ -955,7 +1004,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d3" aria-roledescription="diapositiva" aria-labelledby="t3" hidden>
+  <section class="slide s-strip dk" id="d3" data-audio="audio/titulo-03.mp3" aria-roledescription="diapositiva" aria-labelledby="t3" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-03.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t3" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Necesidad y necesidad social</h2>
@@ -966,7 +1015,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d4" aria-roledescription="diapositiva" aria-labelledby="t4" hidden>
+  <section class="slide s-strip lt" id="d4" data-audio="audio/titulo-04.mp3" aria-roledescription="diapositiva" aria-labelledby="t4" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-04.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t4" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Riesgo y contingencia</h2>
@@ -977,7 +1026,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt dk" id="d5" aria-roledescription="diapositiva" aria-labelledby="t5" hidden>
+  <section class="slide s-strip rt dk" id="d5" data-audio="audio/titulo-05.mp3" aria-roledescription="diapositiva" aria-labelledby="t5" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-05.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t5" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Del riesgo a la protección de la necesidad</h2>
@@ -988,7 +1037,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec ph dk" id="d6" aria-roledescription="diapositiva" aria-labelledby="t6" hidden>
+  <section class="slide s-sec ph dk" id="d6" data-audio="audio/titulo-06.mp3" aria-roledescription="diapositiva" aria-labelledby="t6" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-06.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t6" class="slide-title sec-title a l" style="--d:0" tabindex="-1">2. Previsión y provisión: anticipar y disponer recursos</h2>
@@ -997,7 +1046,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d7" aria-roledescription="diapositiva" aria-labelledby="t7" hidden>
+  <section class="slide s-strip lt" id="d7" data-audio="audio/titulo-07.mp3" aria-roledescription="diapositiva" aria-labelledby="t7" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-07.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t7" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Diferencias entre previsión y provisión</h2>
@@ -1008,7 +1057,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec dk" id="d8" aria-roledescription="diapositiva" aria-labelledby="t8" hidden>
+  <section class="slide s-sec dk" id="d8" data-audio="audio/titulo-08.mp3" aria-roledescription="diapositiva" aria-labelledby="t8" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-08.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t8" class="slide-title sec-title a l" style="--d:0" tabindex="-1">3. La previsión individual y el deber constitucional de autocuidado</h2>
@@ -1017,7 +1066,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt dk" id="d9" aria-roledescription="diapositiva" aria-labelledby="t9" hidden>
+  <section class="slide s-strip rt dk" id="d9" data-audio="audio/titulo-09.mp3" aria-roledescription="diapositiva" aria-labelledby="t9" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-09.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t9" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El deber de autocuidado en la Constitución</h2>
@@ -1028,7 +1077,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d10" aria-roledescription="diapositiva" aria-labelledby="t10" hidden>
+  <section class="slide s-strip lt" id="d10" data-audio="audio/titulo-10.mp3" aria-roledescription="diapositiva" aria-labelledby="t10" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-10.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t10" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El autocuidado como previsión individual en salud</h2>
@@ -1039,7 +1088,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec dk" id="d11" aria-roledescription="diapositiva" aria-labelledby="t11" hidden>
+  <section class="slide s-sec dk" id="d11" data-audio="audio/titulo-11.mp3" aria-roledescription="diapositiva" aria-labelledby="t11" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-11.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t11" class="slide-title sec-title a l" style="--d:0" tabindex="-1">4. El límite del autocuidado: no es una causa de exclusión del servicio de salud</h2>
@@ -1049,7 +1098,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-tb lt" id="d12" aria-roledescription="diapositiva" aria-labelledby="t12" hidden>
+  <section class="slide s-tb lt" id="d12" data-audio="audio/titulo-12.mp3" aria-roledescription="diapositiva" aria-labelledby="t12" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-12.webp" width="520" height="1237" alt=""></figure>
     <div class="tb-main">
       <h2 id="t12" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Adicciones y obesidad en la jurisprudencia constitucional</h2>
@@ -1074,7 +1123,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec ph dk" id="d13" aria-roledescription="diapositiva" aria-labelledby="t13" hidden>
+  <section class="slide s-sec ph dk" id="d13" data-audio="audio/titulo-13.mp3" aria-roledescription="diapositiva" aria-labelledby="t13" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-14.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t13" class="slide-title sec-title a l" style="--d:0" tabindex="-1">5. El ahorro como expresión de la provisión</h2>
@@ -1083,7 +1132,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d14" aria-roledescription="diapositiva" aria-labelledby="t14" hidden>
+  <section class="slide s-strip dk" id="d14" data-audio="audio/titulo-14.mp3" aria-roledescription="diapositiva" aria-labelledby="t14" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-15.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t14" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El ahorro: una forma elemental de provisión</h2>
@@ -1093,7 +1142,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d15" aria-roledescription="diapositiva" aria-labelledby="t15" hidden>
+  <section class="slide s-strip lt" id="d15" data-audio="audio/titulo-15.mp3" aria-roledescription="diapositiva" aria-labelledby="t15" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-16.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t15" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Ventajas y limitaciones del ahorro individual</h2>
@@ -1104,7 +1153,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec dk" id="d16" aria-roledescription="diapositiva" aria-labelledby="t16" hidden>
+  <section class="slide s-sec dk" id="d16" data-audio="audio/titulo-16.mp3" aria-roledescription="diapositiva" aria-labelledby="t16" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-17.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t16" class="slide-title sec-title a l" style="--d:0" tabindex="-1">6. El ahorro colectivo: de los colegios romanos, las corporaciones de oficio y formas tempranas de previsión colectiva</h2>
@@ -1113,7 +1162,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d17" aria-roledescription="diapositiva" aria-labelledby="t17" hidden>
+  <section class="slide s-strip lt" id="d17" data-audio="audio/titulo-17.mp3" aria-roledescription="diapositiva" aria-labelledby="t17" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-18.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t17" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Los colegios romanos</h2>
@@ -1124,7 +1173,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d18" aria-roledescription="diapositiva" aria-labelledby="t18" hidden>
+  <section class="slide s-strip dk" id="d18" data-audio="audio/titulo-18.mp3" aria-roledescription="diapositiva" aria-labelledby="t18" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-19.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t18" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Las hansas y las corporaciones de arte y oficio</h2>
@@ -1135,7 +1184,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-band lt" id="d19" aria-roledescription="diapositiva" aria-labelledby="t19" hidden>
+  <section class="slide s-band lt" id="d19" data-audio="audio/titulo-19.mp3" aria-roledescription="diapositiva" aria-labelledby="t19" hidden>
     <figure class="band body-bg a f"><img class="" src="img/band-20.webp" width="1920" height="252" alt=""></figure>
     <div class="band-main">
       <h2 id="t19" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Cofradías y montepíos</h2>
@@ -1145,7 +1194,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
       </div>
     </div>
   </section>
-  <section class="slide s-strip dk" id="d20" aria-roledescription="diapositiva" aria-labelledby="t20" hidden>
+  <section class="slide s-strip dk" id="d20" data-audio="audio/titulo-20.mp3" aria-roledescription="diapositiva" aria-labelledby="t20" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-21.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t20" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Alcances y límites de las formas asociativas</h2>
@@ -1155,7 +1204,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec dk" id="d21" aria-roledescription="diapositiva" aria-labelledby="t21" hidden>
+  <section class="slide s-sec dk" id="d21" data-audio="audio/titulo-21.mp3" aria-roledescription="diapositiva" aria-labelledby="t21" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-22.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t21" class="slide-title sec-title a l" style="--d:0" tabindex="-1">7. Del ahorro individual y colectivo al contrato de seguro</h2>
@@ -1164,7 +1213,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d22" aria-roledescription="diapositiva" aria-labelledby="t22" hidden>
+  <section class="slide s-strip dk" id="d22" data-audio="audio/titulo-22.mp3" aria-roledescription="diapositiva" aria-labelledby="t22" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-23.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t22" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Del ahorro individual a la organización colectiva</h2>
@@ -1174,7 +1223,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt lt" id="d23" aria-roledescription="diapositiva" aria-labelledby="t23" hidden>
+  <section class="slide s-strip rt lt" id="d23" data-audio="audio/titulo-23.mp3" aria-roledescription="diapositiva" aria-labelledby="t23" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-24.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t23" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Expansión mercantil y seguros marítimos</h2>
@@ -1184,7 +1233,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d24" aria-roledescription="diapositiva" aria-labelledby="t24" hidden>
+  <section class="slide s-strip dk" id="d24" data-audio="audio/titulo-24.mp3" aria-roledescription="diapositiva" aria-labelledby="t24" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-25.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t24" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Riesgo, prima y prestación</h2>
@@ -1194,14 +1243,14 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-card lt" id="d25" aria-roledescription="diapositiva" aria-labelledby="t25" hidden>
+  <section class="slide s-card lt" id="d25" data-audio="audio/titulo-25.mp3" aria-roledescription="diapositiva" aria-labelledby="t25" hidden>
     <span class="blk blk-a" aria-hidden="true"></span><span class="blk blk-b" aria-hidden="true"></span>
     <div class="card-main">
       <h2 id="t25" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Los límites del seguro privado</h2>
       <div class="cbox a z" style="--d:1"><img class="cbox-ic" src="img/card-26.webp" width="281" height="204" alt=""><div class="ctext"><p class="a" style="--d:2">No obstante, el seguro privado tampoco resuelve por sí mismo el problema de la protección social. El acceso a la cobertura depende de la posibilidad de pagar una prima; el asegurador debe seleccionar, valorar y delimitar los riesgos que está dispuesto a asumir; y la voluntariedad puede generar selección adversa, pues quienes presentan riesgos más elevados tienen mayores incentivos para asegurarse, mientras quienes se consideran menos expuestos pueden permanecer por fuera. La OIT advierte que los esquemas voluntarios tienden precisamente a producir selección adversa, comunidades de riesgo pequeñas y dificultades para extender efectivamente la cobertura. La obligatoriedad permite ampliar la comunidad asegurada y distribuir más ampliamente los riesgos (Organización Internacional del Trabajo [OIT], s. f.).</p></div></div>
     </div>
   </section>
-  <section class="slide s-sec ph dk" id="d26" aria-roledescription="diapositiva" aria-labelledby="t26" hidden>
+  <section class="slide s-sec ph dk" id="d26" data-audio="audio/titulo-26.mp3" aria-roledescription="diapositiva" aria-labelledby="t26" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-27.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t26" class="slide-title sec-title a l" style="--d:0" tabindex="-1">8. ¿Cómo funciona la actividad aseguradora?</h2>
@@ -1210,7 +1259,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt lt" id="d27" aria-roledescription="diapositiva" aria-labelledby="t27" hidden>
+  <section class="slide s-strip rt lt" id="d27" data-audio="audio/titulo-27.mp3" aria-roledescription="diapositiva" aria-labelledby="t27" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-28.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t27" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Un ejemplo: cien familias y el riesgo de incendio</h2>
@@ -1221,7 +1270,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d28" aria-roledescription="diapositiva" aria-labelledby="t28" hidden>
+  <section class="slide s-strip dk" id="d28" data-audio="audio/titulo-28.mp3" aria-roledescription="diapositiva" aria-labelledby="t28" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-29.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t28" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Expectativa estadística y ventaja del seguro</h2>
@@ -1232,14 +1281,14 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-card lt" id="d29" aria-roledescription="diapositiva" aria-labelledby="t29" hidden>
+  <section class="slide s-card lt" id="d29" data-audio="audio/titulo-29.mp3" aria-roledescription="diapositiva" aria-labelledby="t29" hidden>
     <span class="blk blk-a" aria-hidden="true"></span><span class="blk blk-b" aria-hidden="true"></span>
     <div class="card-main">
       <h2 id="t29" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Reservas, capital e incertidumbre</h2>
       <div class="cbox a z" style="--d:1"><img class="cbox-ic" src="img/card-30.webp" width="281" height="270" alt=""><div class="ctext"><p class="a" style="--d:2">Este mecanismo explica buena parte de la fortaleza financiera de la actividad aseguradora, pero no significa que el asegurador pueda limitarse a recaudar y gastar las primas mes a mes. Los siniestros pueden comportarse de manera diferente a lo esperado: podrían producirse, por ejemplo, varios incendios al comienzo del año, cuando todavía no se han recaudado todas las primas previstas. De allí la necesidad de contar con reservas, capital y mecanismos adicionales de administración y transferencia del riesgo. La estadística permite convertir numerosos riesgos individuales inciertos en un riesgo colectivo relativamente más previsible, pero no elimina la incertidumbre.</p></div></div>
     </div>
   </section>
-  <section class="slide s-sec dk" id="d30" aria-roledescription="diapositiva" aria-labelledby="t30" hidden>
+  <section class="slide s-sec dk" id="d30" data-audio="audio/titulo-30.mp3" aria-roledescription="diapositiva" aria-labelledby="t30" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-31.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t30" class="slide-title sec-title a l" style="--d:0" tabindex="-1">9. El seguro social alemán: de la dispersión privada del riesgo a la protección obligatoria</h2>
@@ -1248,7 +1297,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d31" aria-roledescription="diapositiva" aria-labelledby="t31" hidden>
+  <section class="slide s-strip dk" id="d31" data-audio="audio/titulo-31.mp3" aria-roledescription="diapositiva" aria-labelledby="t31" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-32.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t31" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Las limitaciones de la voluntariedad</h2>
@@ -1258,14 +1307,14 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-card lt" id="d32" aria-roledescription="diapositiva" aria-labelledby="t32" hidden>
+  <section class="slide s-card lt" id="d32" data-audio="audio/titulo-32.mp3" aria-roledescription="diapositiva" aria-labelledby="t32" hidden>
     <span class="blk blk-a" aria-hidden="true"></span><span class="blk blk-b" aria-hidden="true"></span>
     <div class="card-main">
       <h2 id="t32" class="slide-title tx-title a l" style="--d:0" tabindex="-1">La industrialización alemana y la cuestión social</h2>
       <div class="cbox a z" style="--d:1"><img class="cbox-ic" src="img/card-33.webp" width="281" height="248" alt=""><div class="ctext"><p class="a" style="--d:2">El problema adquirió especial relevancia durante el proceso de industrialización alemana del siglo XIX. Después de la unificación del Imperio alemán en 1871, el país experimentó una intensa transformación económica y social: crecimiento industrial, urbanización, movilidad de la población y expansión de una clase trabajadora que dependía crecientemente del salario. Para estos trabajadores, contingencias como la enfermedad, el accidente o la invalidez no representaban únicamente un daño físico: podían significar también la interrupción o pérdida del ingreso del que dependía la subsistencia familiar. La industrialización hizo particularmente visible esta denominada <em>cuestión social</em> y las insuficiencias de las formas tradicionales y voluntarias de protección (OIT, 2009).</p></div></div>
     </div>
   </section>
-  <section class="slide s-strip dk" id="d33" aria-roledescription="diapositiva" aria-labelledby="t33" hidden>
+  <section class="slide s-strip dk" id="d33" data-audio="audio/titulo-33.mp3" aria-roledescription="diapositiva" aria-labelledby="t33" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-34.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t33" class="slide-title tx-title a l" style="--d:0" tabindex="-1">La obligatoriedad como respuesta</h2>
@@ -1275,7 +1324,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d34" aria-roledescription="diapositiva" aria-labelledby="t34" hidden>
+  <section class="slide s-strip lt" id="d34" data-audio="audio/titulo-34.mp3" aria-roledescription="diapositiva" aria-labelledby="t34" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-35.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t34" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El contexto político de la legislación de Bismarck</h2>
@@ -1285,7 +1334,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt dk" id="d35" aria-roledescription="diapositiva" aria-labelledby="t35" hidden>
+  <section class="slide s-strip rt dk" id="d35" data-audio="audio/titulo-35.mp3" aria-roledescription="diapositiva" aria-labelledby="t35" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-36.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t35" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Los seguros de 1883, 1884 y 1889</h2>
@@ -1296,14 +1345,14 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-card lt" id="d36" aria-roledescription="diapositiva" aria-labelledby="t36" hidden>
+  <section class="slide s-card lt" id="d36" data-audio="audio/titulo-36.mp3" aria-roledescription="diapositiva" aria-labelledby="t36" hidden>
     <span class="blk blk-a" aria-hidden="true"></span><span class="blk blk-b" aria-hidden="true"></span>
     <div class="card-main">
       <h2 id="t36" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Contingencias protegidas por las primeras leyes</h2>
       <div class="cbox a z" style="--d:1"><img class="cbox-ic" src="img/card-37.webp" width="281" height="248" alt=""><div class="ctext"><p class="a" style="--d:2">Las primeras leyes del seguro social alemán protegieron contingencias directamente relacionadas con la pérdida de la capacidad del trabajador para obtener ingresos: enfermedad (1883), accidentes de trabajo (1884), invalidez y vejez (1889). Su lógica estaba estrechamente vinculada al trabajo asalariado: cuando una contingencia impedía temporal o definitivamente trabajar, el seguro proporcionaba una prestación destinada a proteger al trabajador frente a la pérdida de ingresos.</p></div></div>
     </div>
   </section>
-  <section class="slide s-strip dk" id="d37" aria-roledescription="diapositiva" aria-labelledby="t37" hidden>
+  <section class="slide s-strip dk" id="d37" data-audio="audio/titulo-37.mp3" aria-roledescription="diapositiva" aria-labelledby="t37" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-38.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t37" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Seguro privado y seguro social: el papel del salario</h2>
@@ -1313,7 +1362,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d38" aria-roledescription="diapositiva" aria-labelledby="t38" hidden>
+  <section class="slide s-strip lt" id="d38" data-audio="audio/titulo-38.mp3" aria-roledescription="diapositiva" aria-labelledby="t38" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-39.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t38" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El aporte del modelo alemán</h2>
@@ -1324,7 +1373,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec dk" id="d39" aria-roledescription="diapositiva" aria-labelledby="t39" hidden>
+  <section class="slide s-sec dk" id="d39" data-audio="audio/titulo-39.mp3" aria-roledescription="diapositiva" aria-labelledby="t39" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-40.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t39" class="slide-title sec-title a l" style="--d:0" tabindex="-1">10. El modelo estadounidense: la seguridad social frente a la crisis económica</h2>
@@ -1333,14 +1382,14 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-card lt" id="d40" aria-roledescription="diapositiva" aria-labelledby="t40" hidden>
+  <section class="slide s-card lt" id="d40" data-audio="audio/titulo-40.mp3" aria-roledescription="diapositiva" aria-labelledby="t40" hidden>
     <span class="blk blk-a" aria-hidden="true"></span><span class="blk blk-b" aria-hidden="true"></span>
     <div class="card-main">
       <h2 id="t40" class="slide-title tx-title a l" style="--d:0" tabindex="-1">La Gran Depresión y el <span lang="en">Social Security Act</span> de 1935</h2>
       <div class="cbox a z" style="--d:1"><img class="cbox-ic" src="img/card-41.webp" width="281" height="163" alt=""><div class="ctext"><p class="a" style="--d:2">El modelo alemán había respondido principalmente a los riesgos derivados de la sociedad industrial mediante seguros sociales vinculados al trabajo y al salario. Sin embargo, la Gran Depresión iniciada en 1929 puso en evidencia otro problema: millones de personas aptas para trabajar podían perder simultáneamente su empleo y sus ingresos como consecuencia de una crisis económica generalizada. El desempleo no era necesariamente el resultado de una circunstancia individual del trabajador, sino que podía convertirse en un fenómeno económico y social de grandes dimensiones. En este contexto, durante el gobierno de Franklin D. Roosevelt y como parte del New Deal, Estados Unidos aprobó el Social Security Act de 1935. Arenas Monsalve ubica este acontecimiento como un momento relevante en la evolución que conduce desde los seguros sociales hacia una concepción más amplia de seguridad social (Arenas Monsalve, 2007, p. 64).</p></div></div>
     </div>
   </section>
-  <section class="slide s-strip dk" id="d41" aria-roledescription="diapositiva" aria-labelledby="t41" hidden>
+  <section class="slide s-strip dk" id="d41" data-audio="audio/titulo-41.mp3" aria-roledescription="diapositiva" aria-labelledby="t41" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-42.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t41" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Una ley que combinó técnicas de protección</h2>
@@ -1350,7 +1399,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d42" aria-roledescription="diapositiva" aria-labelledby="t42" hidden>
+  <section class="slide s-strip lt" id="d42" data-audio="audio/titulo-42.mp3" aria-roledescription="diapositiva" aria-labelledby="t42" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-43.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t42" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Seguro social contributivo y asistencia social</h2>
@@ -1360,7 +1409,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt dk" id="d43" aria-roledescription="diapositiva" aria-labelledby="t43" hidden>
+  <section class="slide s-strip rt dk" id="d43" data-audio="audio/titulo-43.mp3" aria-roledescription="diapositiva" aria-labelledby="t43" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-44.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t43" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Un puente entre Bismarck y Beveridge</h2>
@@ -1370,7 +1419,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec ph dk" id="d44" aria-roledescription="diapositiva" aria-labelledby="t44" hidden>
+  <section class="slide s-sec ph dk" id="d44" data-audio="audio/titulo-44.mp3" aria-roledescription="diapositiva" aria-labelledby="t44" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-45.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t44" class="slide-title sec-title a l" style="--d:0" tabindex="-1">11. El modelo Beveridge: de la protección del trabajador a la protección frente a la necesidad</h2>
@@ -1379,7 +1428,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d45" aria-roledescription="diapositiva" aria-labelledby="t45" hidden>
+  <section class="slide s-strip dk" id="d45" data-audio="audio/titulo-45.mp3" aria-roledescription="diapositiva" aria-labelledby="t45" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-46.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t45" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El desempleo y los límites del modelo bismarckiano</h2>
@@ -1390,7 +1439,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d46" aria-roledescription="diapositiva" aria-labelledby="t46" hidden>
+  <section class="slide s-strip lt" id="d46" data-audio="audio/titulo-46.mp3" aria-roledescription="diapositiva" aria-labelledby="t46" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-47.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t46" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El Informe Beveridge de 1942</h2>
@@ -1401,7 +1450,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-band lt" id="d47" aria-roledescription="diapositiva" aria-labelledby="t47" hidden>
+  <section class="slide s-band lt" id="d47" data-audio="audio/titulo-47.mp3" aria-roledescription="diapositiva" aria-labelledby="t47" hidden>
     <figure class="band body-bg a f"><img class="" src="img/band-48.webp" width="1920" height="252" alt=""></figure>
     <div class="band-main">
       <h2 id="t47" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Contribución y prestación uniformes</h2>
@@ -1411,7 +1460,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
       </div>
     </div>
   </section>
-  <section class="slide s-strip lt" id="d48" aria-roledescription="diapositiva" aria-labelledby="t48" hidden>
+  <section class="slide s-strip lt" id="d48" data-audio="audio/titulo-48.mp3" aria-roledescription="diapositiva" aria-labelledby="t48" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-49.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t48" class="slide-title tx-title a l" style="--d:0" tabindex="-1">La financiación en la propuesta de Beveridge</h2>
@@ -1422,7 +1471,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip dk" id="d49" aria-roledescription="diapositiva" aria-labelledby="t49" hidden>
+  <section class="slide s-strip dk" id="d49" data-audio="audio/titulo-49.mp3" aria-roledescription="diapositiva" aria-labelledby="t49" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-50.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t49" class="slide-title tx-title a l" style="--d:0" tabindex="-1">El empleo y los cinco gigantes</h2>
@@ -1433,7 +1482,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d50" aria-roledescription="diapositiva" aria-labelledby="t50" hidden>
+  <section class="slide s-strip lt" id="d50" data-audio="audio/titulo-50.mp3" aria-roledescription="diapositiva" aria-labelledby="t50" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-51.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t50" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bismarck y Beveridge: dos paradigmas</h2>
@@ -1443,7 +1492,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-sec dk" id="d51" aria-roledescription="diapositiva" aria-labelledby="t51" hidden>
+  <section class="slide s-sec dk" id="d51" data-audio="audio/titulo-51.mp3" aria-roledescription="diapositiva" aria-labelledby="t51" hidden>
     <figure class="sec-side side-bg a f"><img class="" src="img/sec-52.webp" width="560" height="1200" alt=""></figure>
     <div class="sec-main">
       <h2 id="t51" class="slide-title sec-title a l" style="--d:0" tabindex="-1">12. La construcción de la seguridad social en Colombia</h2>
@@ -1452,7 +1501,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d52" aria-roledescription="diapositiva" aria-labelledby="t52" hidden>
+  <section class="slide s-strip lt" id="d52" data-audio="audio/titulo-52.mp3" aria-roledescription="diapositiva" aria-labelledby="t52" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-53.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t52" class="slide-title tx-title a l" style="--d:0" tabindex="-1">La formación de la clase trabajadora colombiana</h2>
@@ -1462,7 +1511,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip rt dk" id="d53" aria-roledescription="diapositiva" aria-labelledby="t53" hidden>
+  <section class="slide s-strip rt dk" id="d53" data-audio="audio/titulo-53.mp3" aria-roledescription="diapositiva" aria-labelledby="t53" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-54.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t53" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Conflictividad política y derecho privado en el siglo XIX</h2>
@@ -1473,7 +1522,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-band lt" id="d54" aria-roledescription="diapositiva" aria-labelledby="t54" hidden>
+  <section class="slide s-band lt" id="d54" data-audio="audio/titulo-54.mp3" aria-roledescription="diapositiva" aria-labelledby="t54" hidden>
     <figure class="band body-bg a f"><img class="" src="img/band-55.webp" width="1920" height="252" alt=""></figure>
     <div class="band-main">
       <h2 id="t54" class="slide-title tx-title a l" style="--d:0" tabindex="-1">De la legislación fragmentaria a CAJANAL y el ICSS</h2>
@@ -1483,7 +1532,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
       </div>
     </div>
   </section>
-  <section class="slide s-strip dk" id="d55" aria-roledescription="diapositiva" aria-labelledby="t55" hidden>
+  <section class="slide s-strip dk" id="d55" data-audio="audio/titulo-55.mp3" aria-roledescription="diapositiva" aria-labelledby="t55" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-56.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t55" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Implantación gradual y dispersión de regímenes</h2>
@@ -1494,7 +1543,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-strip lt" id="d56" aria-roledescription="diapositiva" aria-labelledby="t56" hidden>
+  <section class="slide s-strip lt" id="d56" data-audio="audio/titulo-56.mp3" aria-roledescription="diapositiva" aria-labelledby="t56" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/strip-57.webp" width="520" height="1273" alt=""></figure>
     <div class="tx-main">
       <h2 id="t56" class="slide-title tx-title a l" style="--d:0" tabindex="-1">De la fragmentación a la Ley 100 de 1993</h2>
@@ -1505,7 +1554,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d57" aria-roledescription="diapositiva" aria-labelledby="t57" hidden>
+  <section class="slide s-bib lt" id="d57" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t57" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-58.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t57" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1520,7 +1569,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d58" aria-roledescription="diapositiva" aria-labelledby="t58" hidden>
+  <section class="slide s-bib lt" id="d58" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t58" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-59.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t58" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1535,7 +1584,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d59" aria-roledescription="diapositiva" aria-labelledby="t59" hidden>
+  <section class="slide s-bib lt" id="d59" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t59" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-60.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t59" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1550,7 +1599,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d60" aria-roledescription="diapositiva" aria-labelledby="t60" hidden>
+  <section class="slide s-bib lt" id="d60" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t60" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-61.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t60" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1565,7 +1614,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d61" aria-roledescription="diapositiva" aria-labelledby="t61" hidden>
+  <section class="slide s-bib lt" id="d61" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t61" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-62.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t61" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1579,7 +1628,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d62" aria-roledescription="diapositiva" aria-labelledby="t62" hidden>
+  <section class="slide s-bib lt" id="d62" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t62" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-63.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t62" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1592,7 +1641,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
     </div>
     <span class="deco-bar" aria-hidden="true"></span>
   </section>
-  <section class="slide s-bib lt" id="d63" aria-roledescription="diapositiva" aria-labelledby="t63" hidden>
+  <section class="slide s-bib lt" id="d63" data-audio="audio/titulo-57.mp3" aria-roledescription="diapositiva" aria-labelledby="t63" hidden>
     <figure class="strip side-bg a f"><img class="" src="img/bib-64.webp" width="420" height="1260" alt=""></figure>
     <div class="bib-main">
       <h2 id="t63" class="slide-title tx-title a l" style="--d:0" tabindex="-1">Bibliografía y fuentes digitales</h2>
@@ -1623,7 +1672,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
         <div class="opt-check">
           <label class="opt"><input type="checkbox" id="title-toggle"><span>Lectura de los títulos al entrar a cada diapositiva</span></label>
           <label class="opt"><input type="checkbox" id="sfx-toggle" checked><span>Sonidos de clic (cambio de diapositiva y ventanas)</span></label>
-          <label class="opt"><input type="checkbox" id="cc-toggle"><span>Mostrar subtítulos de la lectura de los títulos</span></label>
+          <label class="opt"><input type="checkbox" id="cc-toggle"><span>Mostrar subtítulos (lectura de los títulos y locución)</span></label>
         </div>
         <p class="note">Desactiva «Lectura de los títulos» para detener la locución en cualquier momento.</p>
       </div>
@@ -1715,6 +1764,9 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   <nav class="drawer-nav" aria-labelledby="drawer-title" aria-describedby="prog-text">
     <ol class="slide-list" id="slide-list"></ol>
   </nav>
+  <div class="drawer-foot">
+    <button type="button" class="reset-btn" id="reset-progress">Borrar el avance guardado</button>
+  </div>
 </div>
 <!-- ===================== VENTANAS «VER MÁS» Y DE VIDEO =====================
      Una por botón [data-pop]. Van FUERA del reproductor (el reproductor queda inerte mientras están abiertas).
@@ -1834,7 +1886,7 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   drawer.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { e.preventDefault(); closeDrawer(true); return; }
     if (e.key === "Tab") { /* mantiene el foco dentro del menú */
-      var f = [closeBtn].concat(items), first = f[0], last = f[f.length - 1];
+      var f = [closeBtn].concat(items, [document.getElementById("reset-progress")]), first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
@@ -2281,6 +2333,17 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   Object.keys(prog.tabs).forEach(function (sid) {
     (prog.tabs[sid] || []).forEach(function (id) { var t = document.getElementById(id); if (t) markTabUI(t); });
   });
+  var resetBtn = document.getElementById("reset-progress");
+  resetBtn.addEventListener("click", function () {
+    prog = { seen: {}, tabs: {}, last: current };
+    Array.prototype.forEach.call(document.querySelectorAll("[role=tab].seen, [data-pop].seen"), function (t) {
+      t.classList.remove("seen"); var s2 = t.querySelector(".sr-only"); if (s2) t.removeChild(s2);
+    });
+    markSlide(current);
+    renderProgress();
+    document.getElementById("prog-text").textContent = "Se borró el avance guardado. " + document.getElementById("prog-text").textContent + ".";
+  });
+
   /* ---------- Pantalla de inicio: SIEMPRE al cargar ----------
      El clic en «Iniciar» / «Continuar» es el gesto que habilita el audio: así el título nunca
      intenta sonar al cargar la página (aunque la lectura automática esté guardada).
@@ -2451,6 +2514,156 @@ html:is(.hc-light, .hc-dark) .s-cover .cover-photo { display: none !important; }
   show(current, false);
   renderProgress();
   if (withStart) openStart(askResume ? lastSaved : current, askResume);
+})();
+
+/* =====================================================================
+   SUBTÍTULOS SINCRONIZADOS Y TRANSCRIPCIÓN DE LA LOCUCIÓN (estándar 14-dic-2026, no cambiar)
+   Datos (los inserta ensamblar.py con --subtitulos y --transcripciones):
+   - <script type="application/json" id="narr-cues">{"audio/locucion-NN.mp3": [[inicio, fin, "texto"], …]}
+   - <script type="application/json" id="tr-data">{"audio/locucion-NN.mp3": "<p>…</p>"}
+   ===================================================================== */
+(function () {
+  "use strict";
+  var a = document.getElementById("narr-audio");
+  if (!a) return;
+
+  /* ---------- Subtítulos de la locución (misma casilla «Mostrar subtítulos») ----------
+     Diapositiva: caja #captions, encima de toda la barra inferior y de su reproductor.
+     Ventana: franja propia justo encima del reproductor de la ventana; mientras suena conserva su alto. */
+  var cuesEl = document.getElementById("narr-cues"), box = document.getElementById("captions"), tg = document.getElementById("cc-toggle");
+  if (cuesEl && box && tg) {
+    var C = JSON.parse(cuesEl.textContent), last = null;
+    var target = function () {
+      var pop = document.querySelector(".pop-backdrop:not([hidden]) .pop");
+      if (!pop) return box;
+      var c = pop.querySelector(".narr-cc");
+      if (!c) {
+        c = document.createElement("p"); c.className = "narr-cc"; c.setAttribute("aria-hidden", "true"); c.hidden = true;
+        pop.insertBefore(c, pop.querySelector(".pop-foot"));
+      }
+      return c;
+    };
+    var clear = function () { if (last) { last.textContent = ""; last.hidden = true; last = null; } };
+    var upd = function () {
+      var cs = C[a.getAttribute("src")];
+      if (!cs || a.paused || a.ended || !tg.checked) { clear(); return; }
+      var t = a.currentTime, txt = "";
+      for (var i = 0; i < cs.length; i++) { if (t >= cs[i][0] && t < cs[i][1]) { txt = cs[i][2]; break; } }
+      var el = target();
+      if (last && last !== el) clear();
+      el.textContent = txt;
+      el.hidden = el === box ? !txt : false;
+      last = el;
+    };
+    ["timeupdate", "play", "pause", "ended", "seeked", "emptied"].forEach(function (ev) { a.addEventListener(ev, upd); });
+    tg.addEventListener("change", upd);
+  }
+
+  /* ---------- Transcripción: botón en el reproductor + panel lateral derecho (no modal) ----------
+     No detiene ni pausa el audio. Diapositiva: panel al final del <body>, encima de la barra inferior.
+     Ventana: el panel se mueve dentro de la .pop-backdrop abierta (el foco atrapado lo incluye) y la ventana
+     se corre a la izquierda. Se cierra con «Cerrar transcripción», Esc (foco en el panel) o el mismo botón,
+     y al cambiar de diapositiva o cerrar la ventana; el foco vuelve al botón.
+     Título del panel: data-transcript-title del elemento con data-narration (por defecto
+     «Transcripción de la locución»); subtítulo: el h2 de la diapositiva o de la ventana. */
+  var dataEl = document.getElementById("tr-data");
+  if (!dataEl) return;
+  var TR = JSON.parse(dataEl.textContent);
+  var ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>';
+  var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var panel = document.createElement("div");
+  panel.className = "tr-panel"; panel.id = "tr-panel"; panel.hidden = true;
+  panel.setAttribute("role", "region"); panel.setAttribute("aria-labelledby", "tr-panel-t");
+  panel.innerHTML =
+    '<div class="tr-head"><div class="tr-titles"><h2 id="tr-panel-t" tabindex="-1">Transcripción</h2><p class="tr-sub" id="tr-panel-sub"></p></div>' +
+    '<button type="button" class="tr-close">' + X + '<span class="sr-only">Cerrar transcripción</span></button></div>' +
+    '<div class="tr-body" id="tr-panel-body" tabindex="0"></div>';
+  document.body.appendChild(panel);
+  var pTitle = panel.querySelector("#tr-panel-t"), pSub = panel.querySelector("#tr-panel-sub"), pBody = panel.querySelector("#tr-panel-body");
+  var closeBtn = panel.querySelector(".tr-close");
+  var opener = null, hostPop = null;
+  function txt(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function addBtn(narrEl, layer) {
+    var src = layer.getAttribute("data-narration");
+    if (!narrEl || !TR[src]) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "narr-btn tr-btn";
+    b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "tr-panel");
+    b.innerHTML = ICO + '<span class="label">Transcripción</span>';
+    narrEl.appendChild(b);
+    b.addEventListener("click", function () {
+      if (opener === b && !panel.hidden) { closePanel(true); return; }
+      var ctx = layer.classList.contains("pop") ? txt(layer.querySelector("h2")) : txt((layer.closest(".slide") || layer).querySelector(".slide-title"));
+      openPanel(b, src, layer.getAttribute("data-transcript-title") || "Transcripción de la locución", ctx);
+    });
+  }
+  var barBoxes = document.querySelectorAll("#narr-bar > div");
+  Array.prototype.forEach.call(document.querySelectorAll(".slide[data-narration]"), function (s, i) {
+    if (barBoxes[i]) addBtn(barBoxes[i].querySelector(".narr"), s);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-narration]:not(.slide)"), function (el) {
+    var foot = null;
+    for (var k = el.children.length - 1; k >= 0; k--) { var c = el.children[k]; if (c.classList.contains("pop-foot") || c.classList.contains("narr-inline")) { foot = c; break; } }
+    if (foot) addBtn(foot.querySelector(".narr"), el);
+  });
+  var controls = document.querySelector(".controls");
+  function place() {
+    if (panel.hidden || hostPop) { panel.style.removeProperty("--tr-bottom"); return; }
+    var top = controls ? controls.getBoundingClientRect().top : innerHeight;
+    panel.style.setProperty("--tr-bottom", Math.max(0, innerHeight - top) + "px");
+  }
+  window.addEventListener("resize", place);
+  window.addEventListener("scroll", place, { passive: true });
+  function openPanel(btn, src, kind, ctx) {
+    if (opener && opener !== btn) opener.setAttribute("aria-expanded", "false");
+    opener = btn;
+    pTitle.textContent = kind; pSub.textContent = ctx; pBody.innerHTML = TR[src]; pBody.scrollTop = 0;
+    var bd = btn.closest(".pop-backdrop");
+    if (hostPop && hostPop !== bd) hostPop.classList.remove("tr-open");
+    hostPop = bd;
+    if (bd) { bd.appendChild(panel); bd.classList.add("tr-open"); }
+    else if (panel.parentNode !== document.body) document.body.appendChild(panel);
+    panel.classList.toggle("in-pop", !!bd);
+    panel.hidden = false;
+    document.documentElement.classList.toggle("tr-on", !bd);
+    btn.setAttribute("aria-expanded", "true");
+    place();
+    pTitle.focus();
+  }
+  function closePanel(returnFocus) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    document.documentElement.classList.remove("tr-on");
+    if (hostPop) hostPop.classList.remove("tr-open");
+    var b = opener; opener = null; hostPop = null;
+    if (b) { b.setAttribute("aria-expanded", "false"); if (returnFocus && b.offsetParent) b.focus(); }
+  }
+  closeBtn.addEventListener("click", function () { closePanel(true); });
+  document.addEventListener("keydown", function (e) {
+    if (panel.hidden) return;
+    if (e.key === "Escape" && panel.contains(document.activeElement)) { e.preventDefault(); e.stopPropagation(); closePanel(true); return; }
+    if (e.key === "Tab" && hostPop) {
+      var pop = hostPop.querySelector(".pop");
+      var sel = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
+      var vis = function (el) { return el.offsetParent !== null || el === document.activeElement; };
+      var list = [].slice.call(pop.querySelectorAll(sel)).concat([].slice.call(panel.querySelectorAll(sel))).filter(vis);
+      if (!list.length) return;
+      var i = list.indexOf(document.activeElement);
+      if (document.activeElement === pTitle) i = list.indexOf(closeBtn) - 0.5;
+      e.preventDefault(); e.stopPropagation();
+      var next = e.shiftKey ? Math.ceil(i) - 1 : Math.floor(i) + 1;
+      if (i === -1) next = e.shiftKey ? list.length - 1 : 0;
+      list[(next + list.length) % list.length].focus();
+    }
+  }, true);
+  panel.addEventListener("keydown", function (e) { if (/^(Arrow|Page|Home|End)/.test(e.key)) e.stopPropagation(); });
+  var mo = new MutationObserver(function () {
+    if (panel.hidden || !opener) return;
+    if (hostPop ? hostPop.hidden : !opener.offsetParent) closePanel(false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".slide, .pop-backdrop, #narr-bar > div, [role=tabpanel]"), function (el) {
+    mo.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  });
 })();
 </script>
 <script>

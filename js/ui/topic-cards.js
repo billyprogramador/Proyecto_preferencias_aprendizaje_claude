@@ -53,8 +53,11 @@
       `Duración estimada: ${topic.durationMinutes} min`;
     item.querySelector('[data-locked-text]').textContent = config.lockedMessage;
     item
-      .querySelector('[data-topic-enter]')
-      .setAttribute('aria-label', `Entrar a ${formatEyebrow(topic)}: ${topic.title}`);
+      .querySelector('[data-topic-activities]')
+      .setAttribute(
+        'aria-label',
+        `Actividades de ${formatEyebrow(topic)}: ${topic.title} (se abre en una pestaña nueva)`
+      );
 
     const resourceList = item.querySelector('[data-resource-list]');
     config.resourceTypes.forEach((type) => {
@@ -70,8 +73,9 @@
    * @param {HTMLElement} options.container
    * @param {typeof MiRed.courseConfig} options.courseConfig
    * @param {(topicId: string, resourceKey: string) => void} options.onOpenResource
+   * @param {(topicId: string) => void} options.onOpenActivities  botón "Actividades"
    */
-  function renderTopicCards({ container, courseConfig, onOpenResource }) {
+  function renderTopicCards({ container, courseConfig, onOpenResource, onOpenActivities }) {
     listElement = container;
     config = courseConfig;
 
@@ -85,14 +89,19 @@
     listElement.replaceChildren(fragment);
 
     listElement.addEventListener('click', (event) => {
-      const trigger = event.target.closest('[data-resource-button], [data-topic-enter]');
+      const trigger = event.target.closest('[data-resource-button], [data-topic-activities]');
       if (!trigger || trigger.disabled) return;
 
       const card = trigger.closest('.topic-card');
       if (!card || card.dataset.status === TopicStatus.LOCKED) return;
 
-      const resourceKey = trigger.dataset.resourceKey ?? config.resourceTypes[0].key;
-      onOpenResource(card.dataset.topicId, resourceKey);
+      // "Actividades": abre los módulos del LMS en una pestaña nueva (no el modal).
+      if (trigger.hasAttribute('data-topic-activities')) {
+        onOpenActivities?.(card.dataset.topicId);
+        return;
+      }
+
+      onOpenResource(card.dataset.topicId, trigger.dataset.resourceKey);
     });
   }
 
